@@ -5,7 +5,7 @@ Claude Code を、Vim風のキーと声で動かす画面です。会話をい�
 *A keyboard- and voice-driven local UI for running several Claude Code sessions at once. The interface is in Japanese.*
 
 - プロジェクト（フォルダ）ごとに会話をまとめる
-- 状態が色で分かる：作業中は緑、判断待ちは赤、完了は青
+- 状態が色で分かる：作業中は青、判断待ちは赤、完了は緑
 - 完了と判断待ちを、パソコンの通知で知らせる
 - 声の入力は、Ubuntuではパソコンの中のWhisperで文字にする（声を外に送らない）
 - 画面の分割、検索、`/` と `@` の補完、CLAUDE.mdやメモリの編集
