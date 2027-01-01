@@ -5,7 +5,7 @@
   via.py stop   裏で動いているものを止める
   via.py install  アプリ一覧とデスクトップにボタンを作る
 """
-import base64, calendar, hashlib, http.client, io, json, mimetypes, os, plistlib, queue, re, secrets, shlex, shutil, signal, socket, subprocess, sys, threading, time, unicodedata, urllib.request, uuid, wave
+import base64, calendar, hashlib, http.client, io, json, mimetypes, os, plistlib, queue, re, secrets, shlex, shutil, signal, socket, socketserver, subprocess, sys, threading, time, unicodedata, urllib.request, uuid, wave
 from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -30,7 +30,11 @@ TOOLS = {"Bash": "コマンドを実行中", "Read": "ファイルを読んで�
          "Skill": "手順を読んでいます"}
 
 lock = threading.RLock()
-commands = []  # / で始まる命令の一覧（補完用）。始めるときにClaude Codeから聞く
+# viaが自分で受け持つ命令。Claude Codeに渡さず、command() で動かす
+OWN = [{"name": "model", "about": "この会話のモデルを変える", "skill": False},
+       {"name": "clear", "about": "コンテキストを消して、まっさらから始める（前の会話の記録は残る）", "skill": False}]
+commands = OWN[:]  # / で始まる命令の一覧（補完用）。始めるときにClaude Codeから聞く
+models = []  # 選べるモデル。{"name": 渡す名前, "id": 正式な名前, "about": 説明}。これもClaude Codeから聞く
 plan = {}  # 契約プランと使った量。全部の会話で共通
 agents, listeners = {}, []
 viewing = []  # いま目の前に出ている会話（分割していれば複数）。窓が後ろにあるか閉じていれば空
@@ -108,7 +112,9 @@ def install():
         (app / "Contents/MacOS").mkdir(parents=True, exist_ok=True)
         with open(app / "Contents/Info.plist", "wb") as f:
             plistlib.dump({"CFBundleName": "via", "CFBundleIdentifier": "local.via", "CFBundleVersion": "1",
-                           "CFBundleExecutable": "via", "CFBundlePackageType": "APPL", "LSUIElement": True}, f)
+                           "CFBundleExecutable": "via", "CFBundlePackageType": "APPL", "LSUIElement": True,
+                           # 中身がシェルの台本だと、Apple SiliconでRosettaを入れるよう言われることがあるので、そのまま動くと伝える
+                           "LSArchitecturePriority": ["arm64", "x86_64"]}, f)
         run = app / "Contents/MacOS/via"
         run.write_text(f"#!/bin/sh\nexec {shlex.quote(sys.executable)} {shlex.quote(str(HERE / 'via.py'))}\n")
         run.chmod(0o755)
@@ -164,11 +170,16 @@ def look_up():
             r = d["response"]
             got, left = r.get("response") or {}, left - 1
             if got.get("commands"):
-                commands[:] = [{"name": c["name"], "about": (c.get("description") or "").split("\n")[0][:120],
+                commands[:] = OWN + [{"name": c["name"], "about": (c.get("description") or "").split("\n")[0][:120],
                                 "skill": "builtin" not in c or "menuDescription" in c}
                                for c in got["commands"]
-                               if c["name"][0] != "_" and not (c.get("description") or "").startswith("(removed)")]
+                               if c["name"][0] != "_" and c["name"] not in ("model", "clear") and not (c.get("description") or "").startswith("(removed)")]
                 emit({"t": "commands", "commands": commands})
+            if got.get("models"):
+                models[:] = [{"name": m["value"], "id": m.get("resolvedModel") or m["value"],
+                              "about": "いつものモデル" if m["value"] == "default" else m.get("displayName") or ""}
+                             for m in got["models"]]
+                emit({"t": "models", "models": models})
             if r.get("request_id") == "initialize" and (got.get("account") or {}).get("subscriptionType"):
                 set_plan(name=got["account"]["subscriptionType"])
             elif r.get("request_id") == "get_context_usage" and got.get("maxTokens"):
@@ -547,7 +558,7 @@ def asks(text):
 class Agent:
     def __init__(self, name, folder, id=None, session=None, log=None, cwd=None, title=None,
                  status="idle", since=None, model=None, context=None,
-                 used=None, stage=None, timer=None, **_):
+                 used=None, stage=None, timer=None, want=None, **_):
         self.id, self.name, self.folder = id or uuid.uuid4().hex[:8], name, folder
         self.session, self.log, self.title = session, log or [], title
         self.doing, self.live, self.asks = "", "", []
@@ -563,6 +574,7 @@ class Agent:
         # review は、返事待ちと確認が1つの列だったときの名前
         self.stage = self.lane() if status in ("run", "ask") or stage == "review" or not stage and self.log else stage or "todo"
         self.model, self.context = model, context  # 使っているモデルと、会話の記憶を何%使ったか
+        self.want = want  # /model で選んだモデル。なければ、いつものモデル
         self.timer = timer  # 予約で始まった会話なら、その予約
         self.proc, self.stopping = None, False
         self.cwd = cwd or self.place()
@@ -581,7 +593,7 @@ class Agent:
     def head(self):
         return {"id": self.id, "name": self.name, "folder": self.folder,
                 "project": "" if self.folder == str(HOME) else Path(self.folder).name, "session": self.session, "cwd": self.cwd, "title": self.title,
-                "model": self.model, "context": self.context, "work": self.work(), "used": self.used, "suggest": self.suggest, "stage": self.stage, "timer": self.timer,
+                "model": self.model, "want": self.want, "context": self.context, "work": self.work(), "used": self.used, "suggest": self.suggest, "stage": self.stage, "timer": self.timer,
                 "status": "ask" if self.asks else self.status, "since": self.since, "doing": self.doing,
                 "ask": self.asks[0] if self.asks else None}
 
@@ -647,6 +659,8 @@ class Agent:
         cmd += ["--append-system-prompt", extra]
         if self.session:
             cmd += ["--resume", self.session]
+        if self.want:
+            cmd += ["--model", self.want]
         env = clean_env()
         err = open(DATA / f"{self.id}.err", "w+")
         self.stopping = False
@@ -660,10 +674,53 @@ class Agent:
         self.proc.stdin.write(json.dumps(obj, ensure_ascii=False) + "\n")
         self.proc.stdin.flush()
 
-    def ask_claude(self, name, subtype):
+    def ask_claude(self, name, subtype, **more):
         """Claude Code自身に情報を聞く（会話の量は増えない）。答えは handle の control_response に届く"""
         self.write({"type": "control_request", "request_id": f"{name}-{uuid.uuid4().hex}",
-                    "request": {"subtype": subtype}})
+                    "request": {"subtype": subtype, **more}})
+
+    def command(self, text):
+        """viaが受け持つ命令（/model・/clear）なら動かして、画面に出す言葉を返す。ほかの文なら None"""
+        m = re.fullmatch(r"[/／](model|clear|reset|new)(?:\s+(.*))?", text.strip(), re.I | re.S)
+        if not m:
+            return None
+        with lock:
+            return self.set_model((m[2] or "").strip()) if m[1].lower() == "model" else self.clear()
+
+    def set_model(self, name):
+        if not models:
+            raise ValueError("モデルの一覧をまだ読めていません。少し待ってから、もう一度送ってください")
+        key = re.sub(r"[\s-]+", " ", unicodedata.normalize("NFKC", name)).lower()
+        hit = next((m for m in models if key in [re.sub(r"[\s-]+", " ", m[k]).lower() for k in ("name", "id", "about")]), None)
+        if not hit:
+            raise ValueError(f"「{name}」というモデルはありません" if name else "モデルの名前も書いてください（例：/model sonnet）")
+        if self.proc and self.proc.poll() is None:
+            self.ask_claude("model", "set_model", model=hit["name"])
+            self.ask_claude("context", "get_context_usage")
+        self.want = None if hit["name"] == "default" else hit["name"]
+        if hit["id"] != self.model:
+            self.model, self.context = hit["id"], None  # 入る量がモデルで違うので、％は数え直す
+        self.changed()
+        save()
+        fill_in()
+        return "モデルを変えました"
+
+    def clear(self):
+        """会話の記憶（コンテキスト）を空にする。前の会話の記録は消さず、「以前の会話」から開ける"""
+        if self.asks or self.status == "run":
+            raise ValueError("作業中・判断待ちの間は消せません。c で止めてから、もう一度送ってください")
+        self.close()
+        self.proc, self.session, self.log, self.title, self.context = None, None, [], None, None
+        self.doing, self.live, self.suggest, self.used = "", "", "", []
+        self.skills, self.helpers, self.tasks, self.parked = [], {}, {}, False
+        self.status = self.shown = "idle"
+        self.since, self.stage = time.time(), "todo"
+        if not self.want:
+            self.model = None
+        emit({"t": "clear", "agent": self.head()})
+        save()
+        return "コンテキストを消しました。前の会話は " + (
+            "p から開けます" if self.cwd == self.folder else "o の home から開けます")  # 記録は、動かした場所に残る
 
     def send(self, text, images):
         with lock:
@@ -719,6 +776,8 @@ class Agent:
             except ValueError:
                 continue
             with lock:
+                if self.proc is not proc:  # /clear のあとに、前の会話の残りが届いても混ぜない
+                    continue
                 self.handle(d)
         proc.wait()
         err.seek(0)
@@ -751,10 +810,15 @@ class Agent:
                 set_plan(name=got["account"]["subscriptionType"])
             elif name == "context" and got.get("maxTokens"):
                 self.context = round(got["totalTokens"] / got["maxTokens"] * 100)
+                self.model = got.get("model") or self.model
                 if self.model:
                     set_plan(windows={**plan.get("windows", {}), self.model: got["maxTokens"]})
                 self.changed()
                 save()
+        elif t == "control_response" and d["response"].get("request_id", "").startswith("model-"):
+            self.want = None
+            self.add("err", f"モデルを変えられませんでした：{d['response'].get('error') or ''}")
+            self.ask_claude("context", "get_context_usage")
         elif t == "rate_limit_event":
             w = (d.get("rate_limit_info") or {}).get("unifiedWindows") or {}
             limits = {k: {"used": round(v["utilization"] * 100), "reset": v.get("resetsAt")}
@@ -762,7 +826,8 @@ class Agent:
             if limits:
                 set_plan(limits=limits)
         elif t == "assistant" and not d.get("parent_tool_use_id"):
-            self.model = d["message"].get("model") or self.model
+            if d["message"].get("model") != "<synthetic>":  # 命令への返事は、モデルが書いたものではない
+                self.model = d["message"].get("model") or self.model
             if self.status != "run":
                 self.status = "run"
                 self.changed()
@@ -1086,6 +1151,13 @@ def autostart():
         print("自動で始まる設定を書けませんでした:", e, flush=True)
 
 
+class Server(ThreadingHTTPServer):
+    def server_bind(self):
+        """もとの動きは自分の名前をネットワークに聞く。Macだと何秒も待たされて起動に失敗することがあるので、聞かない"""
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
+
+
 class Web(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -1174,7 +1246,7 @@ class Web(BaseHTTPRequestHandler):
         with lock:
             q.put({"t": "all", "page": f"{page()}.{START}",  # 受付が入れ替わったときも、画面を読み直させる
                     "plan": plan, "voice": whisper.kind(), "ideas": usage.fresh(),
-                    "home": HERE.name if HERE.parent in ROOTS else "", "commands": commands, "timers": timers, "agents": [a.full() for a in agents.values()]})
+                    "home": HERE.name if HERE.parent in ROOTS else "", "commands": commands, "models": models, "timers": timers, "agents": [a.full() for a in agents.values()]})
             listeners.append(q)
         try:
             while True:
@@ -1312,6 +1384,9 @@ class Web(BaseHTTPRequestHandler):
             return open_site(b["target"])
         a = agents[b["id"]]
         if path == "/send":
+            did = None if b.get("images") else a.command(b.get("text", ""))
+            if did:
+                return {"did": did}
             a.send(b.get("text", ""), b.get("images", []))
             usage.sent(a.context)
         elif path == "/answer":
@@ -1494,7 +1569,7 @@ class Site(BaseHTTPRequestHandler):
 def serve_sites():
     global site_server
     try:
-        site_server = ThreadingHTTPServer(("127.0.0.1", SITE_PORT), Site)
+        site_server = Server(("127.0.0.1", SITE_PORT), Site)
     except OSError as e:  # 使えなくても、会話のほうは動かす
         print("サイトを出す入口を開けません:", e, flush=True)
         return
@@ -1550,7 +1625,7 @@ def watch():
 
 
 def serve():
-    srv = ThreadingHTTPServer(("127.0.0.1", PORT), Web)
+    srv = Server(("127.0.0.1", PORT), Web)
     srv.daemon_threads = True
     try:
         for row in json.loads((DATA / "state.json").read_text()):

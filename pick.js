@@ -48,7 +48,7 @@ function move(k){const a=area(),h=innerHeight,by={j:80,k:-80,d:h/2,u:-h/2}[k];if
 // サイトの側にカーソルがあるときも同じキーが効くように、via に渡す。文字を書く欄では Esc だけ
 addEventListener('keydown',e=>{if(e.isComposing||e.ctrlKey||e.altKey||e.metaKey)return;const t=e.composedPath()[0],w=t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName);
   if(w){if(e.key=='Escape'){t.blur();say({via:'esc'})}return}
-  const k=/^Key/.test(e.code)?e.shiftKey?e.code[3]:e.code[3].toLowerCase():e.key;if(hints||/^([jkdugGHLfhleE]|Escape)$/.test(k)&&!/^(Shift|Tab)$/.test(k)){stop(e);say({via:'key',k,repeat:e.repeat})}},true);
+  const k=/^Key/.test(e.code)?e.shiftKey?e.code[3]:e.code[3].toLowerCase():e.key;if(hints||/^([jkdugGHLfhleEw]|Escape)$/.test(k)&&!/^(Shift|Tab)$/.test(k)){stop(e);say({via:'key',k,repeat:e.repeat})}},true);
 addEventListener('mousedown',()=>{if(!on)say({via:'in'})},true);
 addEventListener('scroll',()=>{draw();show(null);hintsOff()},{capture:true,passive:true});addEventListener('resize',draw);setInterval(()=>{if(pins.length)draw()},700);
 addEventListener('message',e=>{if(e.source!==parent||e.origin!==home)return;const d=e.data||{};
