@@ -46,7 +46,7 @@ pre{padding:10px;overflow-x:auto;margin:0 0 .7em}code{padding:1px 4px}pre code{p
 .q{padding:12px 14px;border-top:3px solid var(--ask);max-height:55%;overflow-y:auto}
 .q p{margin:0 auto 8px;font-weight:700}.q pre{margin:0 auto 8px;max-height:9em;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
 .q button{display:block;width:100%;text-align:left;background:none;border:1px solid var(--line);border-bottom-width:0;padding:7px 10px;cursor:pointer}
-.q button:last-child{border-bottom-width:1px}.q button:hover,.q button.on{background:var(--code)}
+.q button:last-child{border-bottom-width:1px}.q button:hover{background:var(--code)}.q button.on{background:var(--run);font-weight:700;box-shadow:inset 6px 0 0 var(--ink)}
 .q button.on{font-weight:700}.q small{color:var(--sub);display:block;line-height:1.5}
 textarea{border:0;border-top:1px solid var(--line);background:none;resize:none;padding:12px max(150px,calc(50% - 23rem)) 12px max(14px,calc(50% - 23rem));outline:0;height:84px;flex:none}
 .col{position:relative}.voice{position:absolute;right:14px;bottom:14px;border:1px solid var(--line);background:var(--col);padding:5px 12px;cursor:pointer}.voice:hover{background:var(--code)}.mic .voice{background:var(--ask);color:#fff;border-color:var(--ask)}
@@ -108,7 +108,10 @@ function build(a){
   stop.onclick=()=>post('/stop',{id:a.id});
   x.onclick=()=>{(v.a.status!='run'&&v.a.status!='ask'?Promise.resolve(true):yes(`「${title(v)}」は作業中です。止めて閉じますか？`,'閉じる')).then(ok=>ok&&post('/close',{id:a.id}))};
   ta.onfocus=()=>{if(cur!=v)open_(v,true);v.unseen=false;paint(v)};ta.onblur=()=>{sugOff();hint(v)};
-  ta.oninput=()=>sugLook(v);ta.onkeydown=e=>{if(e.code=='KeyF'&&!ta.value&&!e.ctrlKey&&!e.metaKey)track('f typed as text');if(e.isComposing||e.keyCode==229)return;if(sugKey(e))return;if(e.key=='Tab'&&!e.shiftKey&&!e.ctrlKey&&!e.altKey&&takeIdea(v)){e.preventDefault();return}if(e.key=='Escape'){e.preventDefault();e.stopPropagation();mode(false);return}
+  ta.oninput=()=>sugLook(v);ta.onkeydown=e=>{if(e.code=='KeyF'&&!ta.value&&!e.ctrlKey&&!e.metaKey)track('f typed as text');
+    // 日本語入力がオンでも番号で答えられるように、打った数字を消してから選ぶ
+    if(v.a.ask&&!ta.value&&!e.isComposing&&e.keyCode==229&&!e.shiftKey&&/^(Digit|Numpad)\d$/.test(e.code)&&v.pick&&v.pick.fs[e.code.slice(-1)-1]){e.preventDefault();e.stopPropagation();if(e.repeat)return;const n=+e.code.slice(-1);ta.blur();setTimeout(()=>{ta.value='';ta.focus();choose(v,n)},60);return}
+    if(e.isComposing||e.keyCode==229)return;if(sugKey(e))return;if(e.key=='Tab'&&!e.shiftKey&&!e.ctrlKey&&!e.altKey&&takeIdea(v)){e.preventDefault();return}if(e.key=='Escape'){e.preventDefault();e.stopPropagation();mode(false);return}
     if(v.a.ask&&!ta.value&&!e.altKey&&!e.ctrlKey&&/^[0-9]$/.test(e.key)&&choose(v,+e.key)){e.preventDefault();return}
     if(e.key=='Enter'&&!e.shiftKey){e.preventDefault();submit(v)}};
   ta.onpaste=e=>{for(const f of e.clipboardData.files)if(/^image\/(png|jpeg|gif|webp)$/.test(f.type)){e.preventDefault();const r=new FileReader;r.onload=()=>{v.imgs.push({type:f.type,data:r.result.split(',')[1]});pics.textContent=`画像 ${v.imgs.length}枚を一緒に送ります`};r.readAsDataURL(f)}};
@@ -197,10 +200,10 @@ function ask(v,i=0,ans={}){const k=v.a.ask;v.q.replaceChildren();v.q.className='
   if(k.tool=='AskUserQuestion'&&k.input.questions){const Q=k.input.questions[i],all=k.input.questions;
     const go=val=>{ans[Q.question]=val;if(i+1<all.length)ask(v,i+1,ans);else reply(v,k,{allow:true,answers:ans,label:Object.values(ans).join('\n')})};
     v.q.append(el('p','',Q.question+(all.length>1?`（${i+1}/${all.length}）`:'')+(Q.multiSelect?'（いくつでも）':'')));
-    const on=new Set,fs=Q.options.map((o,j)=>{const f=()=>{if(!Q.multiSelect)return go(o.label);on.has(o.label)?on.delete(o.label):on.add(o.label);b.classList.toggle('on')};const b=btn(j+1,o.label,o.description,f);return f});
-    if(Q.multiSelect){const f=()=>on.size&&go([...on].join(', '));btn(fs.length+1,'これで決定','',f);fs.push(f)}
+    const on=new Set,fs=Q.options.map((o,j)=>{const f=()=>{if(!Q.multiSelect)return go(o.label);on.has(o.label)?on.delete(o.label):on.add(o.label);b.blur();const y=b.classList.toggle('on');b.firstChild.data=mark(y)+o.label};const mark=y=>`${j+1}. ${Q.multiSelect?y?'☑ ':'☐ ':''}`,b=btn(j+1,(Q.multiSelect?'☐ ':'')+o.label,o.description,f);return f});
+    const done=Q.multiSelect?()=>on.size?go(Q.options.map(o=>o.label).filter(x=>on.has(x)).join(', ')):tell('番号で1つ以上選んでから、Enter を押してください。'):null;if(done)btn('Enter','これで決定','',done);
     if(i){const back=()=>{delete ans[all[i-1].question];ask(v,i-1,ans)};btn(0,'前の質問に戻る','',back);fs[-1]=back}
-    v.q.append(el('small','','番号で答える　または i か f で、自分の言葉で答える'));v.pick={fs,text:go}
+    v.q.append(el('small','',(done?'番号で選ぶ・外す　Enter で決定':'番号で答える')+'　または i か f で、自分の言葉で答える'));v.pick={fs,done,text:done?t=>go([...on,t].join(', ')):go}
   }else{const no=m=>reply(v,k,{allow:false,message:m,label:m||'断りました'}),I=k.input;
     v.q.append(el('p','',k.tool=='Bash'?'このコマンドを実行していいですか？':k.tool=='ExitPlanMode'?'この計画で進めていいですか？':`${k.tool} を使っていいですか？`));
     if(k.why)v.q.append(el('small','',k.why));v.q.append(el('pre','',I.command||I.plan||JSON.stringify(I,null,1)));
@@ -208,7 +211,7 @@ function ask(v,i=0,ans={}){const k=v.a.ask;v.q.replaceChildren();v.q.className='
 function choose(v,n){const f=v.pick&&v.pick.fs[n-1];if(!f)return false;f();return true}
 async function reply(v,k,b){v.pick=null;try{await post('/answer',{id:v.a.id,ask:k.id,...b});mode(false);next(v)}catch(e){tell(e.message);ask(v)}}
 async function say(v,text){v.pick=null;try{await post('/send',{id:v.a.id,text,images:[]});v.log.scrollTop=1e9;mode(false);next(v)}catch(e){tell(e.message);ask(v)}}
-async function submit(v){sugN++;sugOff();const t=v.ta.value.trim();if(!t&&!v.imgs.length)return;
+async function submit(v){sugN++;sugOff();const t=v.ta.value.trim();if(!t&&v.pick&&v.pick.done){v.pick.done();return}if(!t&&!v.imgs.length)return;
   if(v.a.ask){if(!v.pick)return;v.ta.value='';if(/^[1-9１-９]$/.test(t)&&choose(v,+t.normalize('NFKC')))return;v.pick.text(t);return}
   const im=v.imgs;v.ta.value='';v.imgs=[];v.pics.textContent='';
   try{await post('/send',{id:v.a.id,text:t,images:im});v.log.scrollTop=1e9;mode(false);next(v)}catch(e){v.ta.value=t;v.imgs=im;tell(e.message)}}
@@ -236,7 +239,7 @@ async function make(f,session,side){try{const{id}=await post('/new',{folder:f,se
 $('#nq').oninput=fill;$('#nq').onkeydown=e=>{if(e.isComposing||e.keyCode==229)return;if(e.key=='Enter'&&$('#list').firstChild){e.preventDefault();$('#list').firstChild.click()}};
 $('#new').onclick=e=>{if(e.target.id=='new'&&A.size)$('#new').classList.remove('on')};
 // 日本語入力がオンのままでも、押したキーの文字が分かるようにする
-const letter=e=>/^(Process|Unidentified)$/.test(e.key)||e.keyCode==229?(/^Key/.test(e.code)?(e.shiftKey?e.code[3]:e.code[3].toLowerCase()):/^Digit/.test(e.code)?e.code[5]:e.code=='Slash'?(e.shiftKey?'?':'/'):''):e.key.length==1?e.key.normalize('NFKC'):e.key;
+const letter=e=>/^(Process|Unidentified)$/.test(e.key)||e.keyCode==229?(/^Key/.test(e.code)?(e.shiftKey?e.code[3]:e.code[3].toLowerCase()):/^(Digit|Numpad)\d$/.test(e.code)?e.code.slice(-1):e.code=='Slash'?(e.shiftKey?'?':'/'):''):e.key.length==1?e.key.normalize('NFKC'):e.key;
 const step=n=>{const r=seen().filter(v=>v==cur||!panes.includes(v));if(r.length)open_(r[(r.indexOf(cur)+n+r.length)%r.length],false)};
 const scroll=n=>cur&&cur.log.scrollBy({top:cur.log.clientHeight*n/2});
 const find=()=>{document.body.classList.add('peek');$('#find').focus();$('#find').select()};
@@ -273,8 +276,8 @@ async function voice(){if(mic){if(!mic.work)mic.stop();return}if(!cur)return;tra
       if(d.text){const b=v.ta.value;v.ta.value=b+(b&&!/\s$/.test(b)?' ':'')+d.text;v.ta.scrollTop=1e9}end(d.text?'':'言葉を聞き取れませんでした。',(d.text?'text ':'no text ')+vol.toFixed(5));if(d.text&&me.after)me.after()}
     catch(e){end('文字にできませんでした：'+e.message,'fail')}};
   me.stop=f=>{me.after=f||null;if(rec.state!='inactive')rec.stop()};const lim=setTimeout(()=>me.stop(),300000);rec.start();track('start');if(me.early)me.stop()}
-const KEYS=[['f','声で入力する。もう一度 f で止める',()=>voice()],['Enter','入力欄の文を送る（声の入力中なら、止めて送る）',()=>{const v=mic?mic.v:cur;if(mic){if(mic.work)mic.after=()=>submit(v);else mic.stop(()=>submit(v))}else if(v&&v.ta.value.trim())submit(v)}],['i','入力する（j k を素早く続けて打つと戻る。Esc でも）',()=>mode(true)],['j','下の会話へ',()=>step(1)],['k','上の会話へ',()=>step(-1)],
-  ['v','縦に分ける（左右に並ぶ。3つまで）',()=>split('v')],['s','横に分ける（上下に並ぶ。3つまで）',()=>split('h')],['h','前（左・上）の枠へ',()=>pane(-1)],['l','次（右・下）の枠へ',()=>pane(1)],['q','今の枠を消す（会話は残る）',()=>unsplit()],['a','あなたの返事を待っている会話へ飛ぶ（なければ、まだ見ていない完了へ）',()=>next(cur)],['1〜9','質問や許可に、番号で答える（0 で前の質問に戻る）'],['Tab','薄く出ている「次に言いそうなこと」を入力欄に入れる',()=>cur&&takeIdea(cur)],['/','会話を探す',find],
+const KEYS=[['f','声で入力する。もう一度 f で止める',()=>voice()],['Enter','入力欄の文を送る（声の入力中なら、止めて送る）',()=>{const v=mic?mic.v:cur;if(mic){if(mic.work)mic.after=()=>submit(v);else mic.stop(()=>submit(v))}else if(v&&(v.ta.value.trim()||v.pick&&v.pick.done))submit(v)}],['i','入力する（j k を素早く続けて打つと戻る。Esc でも）',()=>mode(true)],['j','下の会話へ',()=>step(1)],['k','上の会話へ',()=>step(-1)],
+  ['v','縦に分ける（左右に並ぶ。3つまで）',()=>split('v')],['s','横に分ける（上下に並ぶ。3つまで）',()=>split('h')],['h','前（左・上）の枠へ',()=>pane(-1)],['l','次（右・下）の枠へ',()=>pane(1)],['q','今の枠を消す（会話は残る）',()=>unsplit()],['a','あなたの返事を待っている会話へ飛ぶ（なければ、まだ見ていない完了へ）',()=>next(cur)],['1〜9','質問や許可に、番号で答える（いくつも選ぶ質問は、番号で選んで Enter。0 で前の質問に戻る）'],['Tab','薄く出ている「次に言いそうなこと」を入力欄に入れる',()=>cur&&takeIdea(cur)],['/','会話を探す',find],
   ['gg','一番上の会話へ',()=>open_(seen()[0],false)],['G','一番下の会話へ',()=>open_(seen().at(-1),false)],
   ['d','やりとりを下へ送る',()=>scroll(1)],['u','やりとりを上へ戻す',()=>scroll(-1)],
   ['n','このプロジェクトで新しい会話',()=>cur&&make(proj(cur.a))],['o','プロジェクトを開く',()=>openNew()],['p','このプロジェクトの以前の会話',()=>cur&&openPast(proj(cur.a))],
