@@ -4,7 +4,7 @@
   via.py stop   裏で動いているものを止める
   via.py install  アプリ一覧とデスクトップにボタンを作る
 """
-import io, json, os, plistlib, queue, re, secrets, shlex, shutil, signal, socket, subprocess, sys, threading, time, unicodedata, urllib.request, uuid, wave
+import base64, io, json, os, plistlib, queue, re, secrets, shlex, shutil, signal, socket, subprocess, sys, threading, time, unicodedata, urllib.request, uuid, wave
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -155,7 +155,8 @@ def look_up():
             r = d["response"]
             got, left = r.get("response") or {}, left - 1
             if got.get("commands"):
-                commands[:] = [{"name": c["name"], "about": (c.get("description") or "").split("\n")[0][:120]}
+                commands[:] = [{"name": c["name"], "about": (c.get("description") or "").split("\n")[0][:120],
+                                "skill": "builtin" not in c or "menuDescription" in c}
                                for c in got["commands"]
                                if c["name"][0] != "_" and not (c.get("description") or "").startswith("(removed)")]
                 emit({"t": "commands", "commands": commands})
@@ -446,6 +447,9 @@ class Account:
 account = Account()
 
 
+# 質問を文章で書かれると選べないので、選択肢の出る道具で聞いてもらう
+ASK_RULE = ("ユーザーに選んでもらう質問や、いくつかの質問への答えが必要なときは、文章で聞かずに AskUserQuestion ツールを使ってください。"
+            "画面に選択肢が出て、番号で答えられます。聞かなくても決められることは、聞かずに進めてください。")
 SKIP = {"node_modules", "__pycache__", "wp-local", "vendor", "dist", "venv"}
 
 
@@ -522,7 +526,10 @@ def tail(f, size=8_000_000, count=60):
 def asks(text):
     """返事の終わりが、質問やお願いになっているか。終わりの2行だけを見る（途中の「？」は数えない）"""
     text = re.sub(r"```.*?(```|$)", "", text, flags=re.S)
-    lines = [x.strip(" *_>-　") for x in text.strip().splitlines() if x.strip()][-2:]
+    lines = [x.strip(" *_>-　") for x in text.strip().splitlines() if x.strip()]
+    while lines and re.match(r"[1-9][.．)）:：]", lines[-1]) and not lines[-1].endswith(("？", "?")):
+        lines.pop()  # 質問のあとに選択肢が並んでいるとき
+    lines = lines[-2:]
     end = re.compile(r"[？?][」）)*_\s]*$|(教えて|選んで|決めて|お知らせ|お聞かせ|指示して|答えて)(ください|下さい|いただけ|もらえ)|"
                      r"(いい|よい|良い|よろしい)です(か|でしょうか)|どちらに(し|さ)")
     return any(end.search(x) for x in lines)
@@ -530,7 +537,8 @@ def asks(text):
 
 class Agent:
     def __init__(self, name, folder, id=None, session=None, log=None, cwd=None, title=None,
-                 status="idle", since=None, model=None, context=None, **_):
+                 status="idle", since=None, model=None, context=None,
+                 used=None, **_):
         self.id, self.name, self.folder = id or uuid.uuid4().hex[:8], name, folder
         self.session, self.log, self.title = session, log or [], title
         self.doing, self.live, self.asks = "", "", []
@@ -538,6 +546,10 @@ class Agent:
         # 前回、動いている最中に受付が止まった会話は「途中で止まった」にする
         self.status = "fail" if status in ("run", "ask") else "done" if status == "idle" and self.log else status
         self.since, self.shown, self.halted = since or time.time(), self.status, False
+        # いま動いているもの。skills はこの番で使っているスキル、helpers は手分け中のClaude、tasks は裏で動くもの
+        self.skills, self.helpers, self.tasks, self.parked = [], {}, {}, False
+        self.suggest = ""  # 次に言いそうなこと（Claude Codeが考えてくれる）
+        self.used = used or []  # この会話で使ったスキル
         self.model, self.context = model, context  # 使っているモデルと、会話の記憶を何%使ったか
         self.proc, self.stopping = None, False
         self.cwd = cwd or self.place()
@@ -552,9 +564,30 @@ class Agent:
     def head(self):
         return {"id": self.id, "name": self.name, "folder": self.folder,
                 "project": "" if self.folder == str(HOME) else Path(self.folder).name, "session": self.session, "cwd": self.cwd, "title": self.title,
-                "model": self.model, "context": self.context,
+                "model": self.model, "context": self.context, "work": self.work(), "used": self.used, "suggest": self.suggest,
                 "status": "ask" if self.asks else self.status, "since": self.since, "doing": self.doing,
                 "ask": self.asks[0] if self.asks else None}
+
+    def work(self):
+        mine = {t.get("tool") for t in self.tasks.values()}
+        return [{"kind": "スキル", "name": s} for s in self.skills] + \
+               [h for k, h in self.helpers.items() if k not in mine] + list(self.tasks.values())
+
+    def skill(self, name):
+        if name and name not in self.skills:
+            self.skills.append(name)
+        if name and name not in self.used:
+            self.used = (self.used + [name])[-30:]
+
+    def rest_work(self):
+        """手分けが終わったのにClaudeが話し始めないとき、作業中のまま残らないようにする"""
+        with lock:
+            if self.parked and self.status == "run" and not self.busy():
+                self.parked, self.skills, self.status, self.doing = False, [], "done", ""
+                self.changed()
+
+    def busy(self):
+        return any(t["kind"] == "手分け" for t in self.tasks.values())
 
     def full(self):
         return {**self.head(), "log": self.log, "live": self.live}
@@ -585,18 +618,20 @@ class Agent:
 
     def start(self):
         cmd = [CLAUDE, "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
-               "--include-partial-messages", "--permission-prompt-tool", "stdio", "--permission-mode", "auto"]
+               "--include-partial-messages", "--permission-prompt-tool", "stdio", "--permission-mode", "auto", "--prompt-suggestions", "true"]
+        extra = ASK_RULE
         if self.cwd != self.folder:
-            extra = f"この仕事の作業フォルダは {self.folder} です。指定がなければここで作業してください。"
+            extra += f"\n\nこの仕事の作業フォルダは {self.folder} です。指定がなければここで作業してください。"
             rules = Path(self.folder) / "CLAUDE.md"
             if rules.is_file():
                 extra += f"\n\nこのフォルダの決まり（{rules}）:\n" + rules.read_text()[:60000]
-            cmd += ["--append-system-prompt", extra]
+        cmd += ["--append-system-prompt", extra]
         if self.session:
             cmd += ["--resume", self.session]
         env = clean_env()
         err = open(DATA / f"{self.id}.err", "w+")
         self.stopping = False
+        self.skills, self.helpers, self.tasks, self.parked = [], {}, {}, False
         self.proc = subprocess.Popen(cmd, cwd=self.cwd, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                      stderr=err, text=True, encoding="utf-8", bufsize=1)
         threading.Thread(target=self.read, args=(self.proc, err), daemon=True).start()
@@ -620,7 +655,10 @@ class Agent:
             if text:
                 content.append({"type": "text", "text": text})
             self.write({"type": "user", "message": {"role": "user", "content": content}})
-            self.status, self.doing, self.halted = "run", "考えています", False
+            self.status, self.doing, self.halted, self.suggest = "run", "考えています", False, ""
+            m = re.match(r"/(\S+)", text)
+            if m and any(c["name"] == m.group(1) and c["skill"] for c in commands):
+                self.skill(m.group(1))
             self.add("me", text + (f"\n（画像 {len(images)}枚）" if images else ""))
             self.changed()
 
@@ -671,6 +709,7 @@ class Agent:
             if self.proc is not proc or self.stopping:
                 return
             self.asks, self.live = [], ""
+            self.skills, self.helpers, self.tasks, self.parked = [], {}, {}, False
             if self.status == "run":
                 self.add("err", "Claudeが途中で止まりました。もう一度送ると続きから始めます。" + (f"\n{tail}" if tail else ""))
                 self.status = "fail"
@@ -714,7 +753,36 @@ class Agent:
                     self.add("claude", b["text"])
                 elif b["type"] == "tool_use":
                     self.doing = TOOLS.get(b["name"], "作業中")
+                    if b["name"] == "Skill":
+                        self.skill(b["input"].get("skill", ""))
+                    elif b["name"] in ("Agent", "Task"):
+                        self.helpers[b["id"]] = {"kind": "手分け", "name": b["input"].get("description") or "作業",
+                                                 "since": time.time()}
                     self.changed()
+        elif t == "user" and not d.get("parent_tool_use_id") and isinstance(d["message"]["content"], list):
+            ended = [self.helpers.pop(b.get("tool_use_id"), None) for b in d["message"]["content"]]
+            if any(ended):
+                self.changed()
+        elif t == "prompt_suggestion":
+            if self.status in ("done", "wait"):
+                self.suggest = str(d.get("suggestion") or "")[:300]
+                self.changed()
+        elif t == "system" and d.get("subtype") == "background_tasks_changed":
+            old = self.tasks
+            self.tasks = {x["task_id"]: {**old.get(x["task_id"], {}),
+                                         "kind": "手分け" if x.get("task_type") == "local_agent" else "裏で",
+                                         "name": x.get("description") or "作業", "since": x["start_time"] / 1000}
+                          for x in d.get("tasks", [])}
+            if self.parked and not self.busy():
+                threading.Timer(30, self.rest_work).start()
+            self.changed()
+        elif t == "system" and d.get("subtype") in ("task_started", "task_progress"):
+            item = self.tasks.get(d.get("task_id")) or self.helpers.get(d.get("tool_use_id"))
+            if item:
+                item["tool"] = d.get("tool_use_id")
+                if d["subtype"] == "task_progress":
+                    item["now"] = TOOLS.get(d.get("last_tool_name"), "作業中")
+                self.changed()
         elif t == "control_request" and d["request"].get("subtype") == "can_use_tool":
             r = d["request"]
             self.asks.append({"id": d["request_id"], "tool": r["tool_name"], "input": r.get("input", {}),
@@ -726,6 +794,12 @@ class Agent:
         elif t == "result":
             self.live, self.asks = "", []
             bad = d.get("is_error") or d.get("subtype") != "success"
+            self.parked = False
+            if self.busy() and not self.halted and not bad:  # 手分け中のClaudeを待っているだけで、まだ終わりではない
+                self.parked, self.doing = True, "手分けした作業を待っています"
+                self.changed()
+                return
+            self.skills, self.helpers = [], {}
             if self.halted:
                 self.status = "stop"
                 self.add("err", "止めました。")
@@ -757,7 +831,7 @@ class Web(BaseHTTPRequestHandler):
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("X-Frame-Options", "DENY")
         # Claudeの返事に変なものが混ざっても、画面から外へ通信させない
-        self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; "
+        self.send_header("Content-Security-Policy", "default-src 'none'; img-src data:; script-src 'unsafe-inline'; "
                          "style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'")
         self.end_headers()
         self.wfile.write(body)
@@ -776,7 +850,8 @@ class Web(BaseHTTPRequestHandler):
             return
         path = urlparse(self.path).path
         if path == "/":
-            self.reply(200, (HERE / "index.html").read_bytes(), "text/html")
+            icon = base64.b64encode((HERE / "icon.svg").read_bytes())
+            self.reply(200, (HERE / "index.html").read_bytes().replace(b"ICON", icon, 1), "text/html")
         elif path == "/folders":
             ROOTS[0].mkdir(exist_ok=True)
             self.reply(200, sorted({p.name for r in ROOTS if r.is_dir() for p in r.iterdir()
