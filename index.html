@@ -274,12 +274,12 @@ async function voice(){if(mic){if(!mic.work)mic.stop();return}if(!cur)return;tra
     catch(e){end('文字にできませんでした：'+e.message,'fail')}};
   me.stop=f=>{me.after=f||null;if(rec.state!='inactive')rec.stop()};const lim=setTimeout(()=>me.stop(),300000);rec.start();track('start');if(me.early)me.stop()}
 const KEYS=[['f','声で入力する。もう一度 f で止める',()=>voice()],['Enter','入力欄の文を送る（声の入力中なら、止めて送る）',()=>{const v=mic?mic.v:cur;if(mic){if(mic.work)mic.after=()=>submit(v);else mic.stop(()=>submit(v))}else if(v&&v.ta.value.trim())submit(v)}],['i','入力する（j k を素早く続けて打つと戻る。Esc でも）',()=>mode(true)],['j','下の会話へ',()=>step(1)],['k','上の会話へ',()=>step(-1)],
-  ['v','縦に分ける（左右に並ぶ。3つまで）',()=>split('v')],['H','横に分ける（上下に並ぶ。3つまで）',()=>split('h')],['h','前（左・上）の枠へ',()=>pane(-1)],['l','次（右・下）の枠へ',()=>pane(1)],['q','今の枠を消す（会話は残る）',()=>unsplit()],['a','あなたの返事を待っている会話へ飛ぶ（なければ、まだ見ていない完了へ）',()=>next(cur)],['1〜9','質問や許可に、番号で答える（0 で前の質問に戻る）'],['Tab','薄く出ている「次に言いそうなこと」を入力欄に入れる',()=>cur&&takeIdea(cur)],['/','会話を探す',find],
+  ['v','縦に分ける（左右に並ぶ。3つまで）',()=>split('v')],['s','横に分ける（上下に並ぶ。3つまで）',()=>split('h')],['h','前（左・上）の枠へ',()=>pane(-1)],['l','次（右・下）の枠へ',()=>pane(1)],['q','今の枠を消す（会話は残る）',()=>unsplit()],['a','あなたの返事を待っている会話へ飛ぶ（なければ、まだ見ていない完了へ）',()=>next(cur)],['1〜9','質問や許可に、番号で答える（0 で前の質問に戻る）'],['Tab','薄く出ている「次に言いそうなこと」を入力欄に入れる',()=>cur&&takeIdea(cur)],['/','会話を探す',find],
   ['gg','一番上の会話へ',()=>open_(seen()[0],false)],['G','一番下の会話へ',()=>open_(seen().at(-1),false)],
   ['d','やりとりを下へ送る',()=>scroll(1)],['u','やりとりを上へ戻す',()=>scroll(-1)],
   ['n','このプロジェクトで新しい会話',()=>cur&&make(proj(cur.a))],['o','プロジェクトを開く',()=>openNew()],['p','このプロジェクトの以前の会話',()=>cur&&openPast(proj(cur.a))],
   ['m','このプロジェクトの決まり（CLAUDE.md）とメモリ',()=>openSet('mine')],[',','設定（アカウント・全部に共通の決まり・いつものメモリ）',()=>openSet()],['b','左の一覧を隠す・出す',()=>side(document.body.classList.contains('wide'))],
-  ['s','作業を止める',async()=>{const v=cur;if(v&&/^(run|ask)$/.test(v.a.status)&&await yes('この作業を止めますか？','止める'))post('/stop',{id:v.a.id})}],
+  ['c','作業を止める',async()=>{const v=cur;if(v&&/^(run|ask)$/.test(v.a.status)&&await yes('この作業を止めますか？','止める'))post('/stop',{id:v.a.id})}],
   ['D','会話を削除する（ゴミ箱に入れる）',()=>cur&&erase(cur)],['x','会話を一覧から消す（やりとりは保存されていて、p でまた開ける）',async()=>{const v=cur;if(v&&await yes(`「${title(v)}」を一覧から消しますか？\nやりとりは保存されていて、p でまた開けます。`,'外す'))post('/close',{id:v.a.id})}],['?','このキー一覧',()=>$('#help').classList.toggle('on')]];
 KEYS.forEach(([k,t])=>{const d=el('div');d.append(el('b','',k),el('span','',t));$('#help>div').append(d)});$('#help').onclick=()=>$('#help').classList.remove('on');
 // 補完: 文の頭の / で命令、@ でファイル。打つと候補が絞られ、Tab で決まる。↑↓ で選べる
