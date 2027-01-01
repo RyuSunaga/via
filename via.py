@@ -1153,6 +1153,9 @@ class Web(BaseHTTPRequestHandler):
                 self.reply(200, {**row, "stamp": stamp(f), "text": f.read_text() if f.exists() else ""})
             except (OSError, ValueError) as e:
                 self.reply(400, {"error": str(e)})
+        elif path == "/pad":
+            f = DATA / "memo.md"
+            self.reply(200, {"stamp": stamp(f), "text": f.read_text() if f.exists() else ""})
         elif path == "/past":
             try:
                 self.reply(200, past(pick(parse_qs(urlparse(self.path).query).get("folder", [""])[0])))
@@ -1258,6 +1261,17 @@ class Web(BaseHTTPRequestHandler):
                 if index.is_file():
                     index.write_text("".join(x for x in index.read_text().splitlines(True) if f"({f.name})" not in x))
             return
+        if path == "/pad":  # メモ。ほかの窓で先に書き換わっていたら、上書きせずに今の中身を返す
+            f, tmp = DATA / "memo.md", DATA / "memo.tmp"
+            with lock:
+                if stamp(f) != b["stamp"]:
+                    return {"clash": True, "stamp": stamp(f), "text": f.read_text() if f.exists() else ""}
+                fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+                with os.fdopen(fd, "w") as out:
+                    out.write(str(b["text"]))
+                tmp.replace(f)
+                emit({"t": "pad", "stamp": stamp(f)})
+                return {"stamp": stamp(f)}
         if path == "/account":
             {"login": account.login, "cancel": account.cancel, "logout": account.logout,
              "code": lambda: account.code(b["code"])}[b["do"]]()
