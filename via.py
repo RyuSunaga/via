@@ -53,6 +53,11 @@ def token():
     return f.read_text()
 
 
+def clock(t):
+    d = time.localtime(t)
+    return f"{d.tm_hour}:{d.tm_min:02}"
+
+
 def emit(ev):
     with lock:
         for q in listeners:
@@ -555,16 +560,23 @@ def asks(text):
     return any(end.search(x) for x in lines)
 
 
+RESUME = "5時間の枠が戻りました。枠切れで止まる前の、指示の続きを進めてください。"  # 枠が戻ったとき、自動で送る言葉
+
+
 class Agent:
     def __init__(self, name, folder, id=None, session=None, log=None, cwd=None, title=None,
                  status="idle", since=None, model=None, context=None,
-                 used=None, stage=None, timer=None, want=None, **_):
+                 used=None, stage=None, timer=None, want=None, resume=None, **_):
         self.id, self.name, self.folder = id or uuid.uuid4().hex[:8], name, folder
         self.session, self.log, self.title = session, log or [], title
         self.doing, self.live, self.asks = "", "", []
         # 状態: idle まだ / run 作業中 / ask・wait・fail 判断待ち（wait は質問で終わった、fail は途中で止まった）/ done・stop 完了（stop は自分で止めた）
+        # rest は、5時間の枠切れで止まった。枠が戻る時刻（resume）に、自動で続きを始める
         # 前回、動いている最中に受付が止まった会話は「途中で止まった」にする
         self.status = "fail" if status in ("run", "ask") else "done" if status == "idle" and self.log else status
+        self.resume, self.hit = resume if status == "rest" else None, None  # hit は、この番で枠切れと言われたときの、戻る時刻
+        if status == "rest" and not resume:
+            self.status = "fail"
         self.since, self.shown, self.halted = since or time.time(), self.status, False
         # いま動いているもの。skills はこの番で使っているスキル、helpers は手分け中のClaude、tasks は裏で動くもの
         self.skills, self.helpers, self.tasks, self.parked = [], {}, {}, False
@@ -581,7 +593,7 @@ class Agent:
 
     def lane(self):
         now = "ask" if self.asks else self.status
-        return {"run": "doing", "ask": "reply", "wait": "reply", "fail": "reply"}.get(now, "check")
+        return {"run": "doing", "rest": "doing", "ask": "reply", "wait": "reply", "fail": "reply"}.get(now, "check")
 
     def place(self):
         """Claudeを動かす場所。メモリは場所ごとに分かれるので、専用のメモリがあるフォルダはそこで、
@@ -594,7 +606,7 @@ class Agent:
         return {"id": self.id, "name": self.name, "folder": self.folder,
                 "project": "" if self.folder == str(HOME) else Path(self.folder).name, "session": self.session, "cwd": self.cwd, "title": self.title,
                 "model": self.model, "want": self.want, "context": self.context, "work": self.work(), "used": self.used, "suggest": self.suggest, "stage": self.stage, "timer": self.timer,
-                "status": "ask" if self.asks else self.status, "since": self.since, "doing": self.doing,
+                "status": "ask" if self.asks else self.status, "since": self.since, "doing": self.doing, "resume": self.resume,
                 "ask": self.asks[0] if self.asks else None}
 
     def work(self):
@@ -633,7 +645,8 @@ class Agent:
 
     def notify(self, now):
         """窓を閉じていても届くように、通知は画面ではなくここから出す"""
-        word = {"done": "完了", "ask": "判断待ち", "wait": "判断待ち", "fail": "判断待ち（途中で止まりました）"}.get(now)
+        word = {"done": "完了", "ask": "判断待ち", "wait": "判断待ち", "fail": "判断待ち（途中で止まりました）",
+                "rest": f"枠切れ（{clock(self.resume)}に自動で続けます）"}.get(now)
         if not word or self.id in viewing:
             return
         first = next((e["text"] for e in self.log if e["who"] == "me"), "")
@@ -713,7 +726,8 @@ class Agent:
         self.proc, self.session, self.log, self.title, self.context = None, None, [], None, None
         self.doing, self.live, self.suggest, self.used = "", "", "", []
         self.skills, self.helpers, self.tasks, self.parked = [], {}, {}, False
-        self.status = self.shown = "idle"
+        self.status, self.resume = "idle", None
+        self.shown = "idle"
         self.since, self.stage = time.time(), "todo"
         if not self.want:
             self.model = None
@@ -732,6 +746,7 @@ class Agent:
                 content.append({"type": "text", "text": text})
             self.write({"type": "user", "message": {"role": "user", "content": content}})
             self.status, self.doing, self.halted, self.suggest = "run", "考えています", False, ""
+            self.resume = self.hit = None
             m = re.match(r"/(\S+)", text)
             if m and any(c["name"] == m.group(1) and c["skill"] for c in commands):
                 self.skill(m.group(1))
@@ -757,8 +772,24 @@ class Agent:
             self.add("me", body.get("label", ""))
             self.changed()
 
+    def rest(self, text):
+        """5時間の枠切れで止まったのなら、枠が戻る時刻に続きを始めるようにする。1週間の枠は何日も先なので、自動では続けない"""
+        at = self.hit
+        if not at and re.search(r"hit your (5-hour|session) limit", text, re.I):
+            at = ((plan.get("limits") or {}).get("five_hour") or {}).get("reset")
+        if not at or at <= time.time():  # 戻ったはずなのに止まったときは、くり返さない
+            return False
+        self.status, self.resume = "rest", at + 60
+        self.add("err", f"5時間の枠を使い切りました。{clock(self.resume)}に自動で続けます（c でやめる。何か送れば、すぐ試します）。")
+        return True
+
     def interrupt(self):
         with lock:
+            if self.status == "rest":
+                self.status, self.resume = "stop", None
+                self.add("err", "自動で続けるのをやめました。")
+                self.changed()
+                return
             if self.proc and self.proc.poll() is None and (self.asks or self.status == "run"):
                 self.halted = True
                 self.write({"type": "control_request", "request_id": uuid.uuid4().hex,
@@ -821,6 +852,8 @@ class Agent:
             self.ask_claude("context", "get_context_usage")
         elif t == "rate_limit_event":
             w = (d.get("rate_limit_info") or {}).get("unifiedWindows") or {}
+            r = d.get("rate_limit_info") or {}
+            self.hit = r.get("resetsAt") if r.get("status") == "rejected" and r.get("rateLimitType") == "five_hour" else None
             limits = {k: {"used": round(v["utilization"] * 100), "reset": v.get("resetsAt")}
                       for k, v in w.items() if v.get("utilization") is not None}
             if limits:
@@ -887,6 +920,8 @@ class Agent:
             if self.halted:
                 self.status = "stop"
                 self.add("err", "止めました。")
+            elif bad and self.rest(str(d.get("result") or "")):
+                pass
             elif bad:
                 self.status = "fail"
                 self.add("err", str(d.get("result") or "途中で止まりました。"))
@@ -1074,7 +1109,7 @@ def fire(t, now=False):
         if t not in timers or not now and not (t["on"] and t["next"] <= time.time()):
             return
         old = agents.get(t["agent"])
-        if old and (old.asks or old.status == "run"):  # 前の回が終わるまで待つ。重ねて動かさない
+        if old and (old.asks or old.status in ("run", "rest")):  # 前の回が終わるまで待つ。重ねて動かさない
             if now:
                 raise ValueError("前の回がまだ終わっていません")
             return
@@ -1090,7 +1125,7 @@ def fire(t, now=False):
         save_timers()
         emit({"t": "add", "agent": a.full()})
         # 前の回が無事に終わっていて、そのあと話していなければ、一覧から外す（記録は残り、p で開ける）
-        if old and old.status == "done" and old.id not in viewing and sum(e["who"] == "me" for e in old.log) == 1:
+        if old and old.status == "done" and old.id not in viewing and sum(e["who"] == "me" and e["text"] != RESUME for e in old.log) == 1:
             agents.pop(old.id)
             old.close()
             emit({"t": "del", "id": old.id})
@@ -1102,6 +1137,19 @@ def fire(t, now=False):
             a.title = a.title or t["text"].split("\n")[0][:60]
             a.add("err", f"予約を動かせませんでした：{e}")
             a.status = "fail"
+            a.changed()
+
+
+def wake(a):
+    """枠切れで止まった会話の続きを始める"""
+    with lock:
+        if agents.get(a.id) is not a or a.status != "rest" or a.resume > time.time():  # やめた・消した・もう自分で送った
+            return
+        try:
+            a.send(RESUME, [])
+        except OSError as e:
+            a.status, a.resume = "fail", None
+            a.add("err", f"自動で続けられませんでした：{e}")
             a.changed()
 
 
@@ -1117,12 +1165,15 @@ def online():
 
 
 def tick():
-    """時刻が来た予約を動かす。パソコンが切れていて過ぎた分は、何回分でも、ついたときに1回だけ"""
+    """時刻が来た予約と、枠が戻った会話を動かす。パソコンが切れていて過ぎた分は、何回分でも、ついたときに1回だけ"""
     while True:
         try:
             with lock:
                 ready = [t for t in timers if t["on"] and t["next"] <= time.time()]
-            if ready and online():
+                rested = [a for a in agents.values() if a.status == "rest" and a.resume <= time.time()]
+            if (ready or rested) and online():
+                for a in rested:
+                    wake(a)
                 for t in ready:
                     fire(t)
         except Exception as e:  # 1つの予約の失敗で、ほかの予約まで止めない
@@ -1397,6 +1448,8 @@ class Web(BaseHTTPRequestHandler):
             if b["stage"] not in ("todo", "doing", "reply", "check", "closed"):
                 raise ValueError("その段階はありません")
             with lock:
+                if b["stage"] == "closed" and a.status == "rest":  # 済みにしたら、自動では続けない
+                    a.interrupt()
                 a.stage = b["stage"]
                 save()
                 emit({"t": "head", "agent": a.head()})
@@ -1593,7 +1646,7 @@ def page():
 
 def watch():
     """自分のファイルが直されたら、自分で新しくなる。
-    画面はすぐ知らせて読み直させる。受付は、作業中・判断待ちの会話がなくなってから入れ替わる。"""
+    画面はすぐ知らせて読み直させる。受付は、作業中・判断待ちの会話と、裏で動いているものがなくなってから入れ替わる。"""
     me, seen, mine = Path(__file__), page(), Path(__file__).stat().st_mtime_ns
     while True:
         time.sleep(1)
@@ -1612,7 +1665,7 @@ def watch():
                 mine = m
                 continue
             with lock:
-                if any(a.asks or a.status == "run" for a in agents.values()):
+                if any(a.asks or a.status == "run" or a.tasks for a in agents.values()):
                     continue
                 save()
                 usage.save()
