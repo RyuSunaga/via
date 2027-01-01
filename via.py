@@ -1,20 +1,24 @@
 #!/usr/bin/env python3
 """via（vi with ai agent）: Claude Code をキーボードと声で動かす、自分用の画面。
   via.py        窓を開く（裏で動いていなければ起動する）
+  via.py start  窓を開かずに、裏で動かすだけ（予約があるとき、パソコンに入ると自動で使われる）
   via.py stop   裏で動いているものを止める
   via.py install  アプリ一覧とデスクトップにボタンを作る
 """
-import base64, io, json, os, plistlib, queue, re, secrets, shlex, shutil, signal, socket, subprocess, sys, threading, time, unicodedata, urllib.request, uuid, wave
-from datetime import datetime
+import base64, calendar, hashlib, http.client, io, json, mimetypes, os, plistlib, queue, re, secrets, shlex, shutil, signal, socket, subprocess, sys, threading, time, unicodedata, urllib.request, uuid, wave
+from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, quote, unquote, urlparse
+
+import usage
 
 HERE = Path(__file__).resolve().parent
 HOME = Path.home()
 ROOTS = [HOME / "projects", HOME / "work"]  # 新しいプロジェクトは先頭に作る。workは前からの分
 DATA = Path(os.environ.get("VIA_DATA", HOME / ".local/share/via"))
 PORT = int(os.environ.get("VIA_PORT", "47615"))
+SITE_PORT = PORT + 1  # 横に出すサイトの入口。画面とは別にして、サイトからviaを操作できないようにする
 MAC = sys.platform == "darwin"
 # アイコンから開くと、ふだんの道具の場所が見えないことがあるので足しておく
 PATHS = os.pathsep.join([f"{HOME}/.local/bin", "/opt/homebrew/bin", "/usr/local/bin",
@@ -113,8 +117,13 @@ def install():
             link.symlink_to(app)
         print("デスクトップと、ホームの「アプリケーション」に「via」を置きました")
         return
+    try:  # ドックが、viaの窓をviaのアイコンにまとめるための名前（Chromeが窓に付けるもの。使っている人ごとに違う）
+        who = json.loads((HOME / ".config/google-chrome/Local State").read_text())["profile"]["last_used"]
+    except (OSError, ValueError, KeyError):
+        who = "Default"
     text = (f"[Desktop Entry]\nType=Application\nName=via\nComment=Claudeの会話をプロジェクトごとに動かす\n"
-            f'Exec="{sys.executable}" "{HERE / "via.py"}"\nIcon={HERE / "icon.svg"}\nTerminal=false\nCategories=Utility;\n')
+            f'Exec="{sys.executable}" "{HERE / "via.py"}"\nIcon={HERE / "icon.svg"}\nTerminal=false\nCategories=Utility;\n'
+            f"StartupWMClass=chrome-127.0.0.1__-{who.replace(' ', '_')}\n")
     desk = subprocess.run(["xdg-user-dir", "DESKTOP"], capture_output=True, text=True).stdout.strip() \
         if shutil.which("xdg-user-dir") else ""
     for d in (HOME / ".local/share/applications", Path(desk) if desk else None):
@@ -352,7 +361,7 @@ def documents():
     for r in reversed(ROOTS):
         if r.is_dir():
             folders.update({d.name: d for d in r.iterdir() if d.is_dir() and d.name[0] != "."})
-    for name, d in [("なんでも", HOME)] + sorted(folders.items()):
+    for name, d in [("home", HOME)] + sorted(folders.items()):
         out.append((name, "CLAUDE.md", d / "CLAUDE.md", ""))
         mem = sessions_dir(d) / "memory"
         index = (mem / "MEMORY.md").read_text() if (mem / "MEMORY.md").is_file() else ""
@@ -538,7 +547,7 @@ def asks(text):
 class Agent:
     def __init__(self, name, folder, id=None, session=None, log=None, cwd=None, title=None,
                  status="idle", since=None, model=None, context=None,
-                 used=None, **_):
+                 used=None, stage=None, timer=None, **_):
         self.id, self.name, self.folder = id or uuid.uuid4().hex[:8], name, folder
         self.session, self.log, self.title = session, log or [], title
         self.doing, self.live, self.asks = "", "", []
@@ -550,9 +559,17 @@ class Agent:
         self.skills, self.helpers, self.tasks, self.parked = [], {}, {}, False
         self.suggest = ""  # 次に言いそうなこと（Claude Codeが考えてくれる）
         self.used = used or []  # この会話で使ったスキル
+        # ボードの段階: todo これから / doing 進行中 / reply 返事待ち / check 確認 / closed 済み。済みにするのは人だけで、ほかは自分で移る
+        # review は、返事待ちと確認が1つの列だったときの名前
+        self.stage = self.lane() if status in ("run", "ask") or stage == "review" or not stage and self.log else stage or "todo"
         self.model, self.context = model, context  # 使っているモデルと、会話の記憶を何%使ったか
+        self.timer = timer  # 予約で始まった会話なら、その予約
         self.proc, self.stopping = None, False
         self.cwd = cwd or self.place()
+
+    def lane(self):
+        now = "ask" if self.asks else self.status
+        return {"run": "doing", "ask": "reply", "wait": "reply", "fail": "reply"}.get(now, "check")
 
     def place(self):
         """Claudeを動かす場所。メモリは場所ごとに分かれるので、専用のメモリがあるフォルダはそこで、
@@ -564,7 +581,7 @@ class Agent:
     def head(self):
         return {"id": self.id, "name": self.name, "folder": self.folder,
                 "project": "" if self.folder == str(HOME) else Path(self.folder).name, "session": self.session, "cwd": self.cwd, "title": self.title,
-                "model": self.model, "context": self.context, "work": self.work(), "used": self.used, "suggest": self.suggest,
+                "model": self.model, "context": self.context, "work": self.work(), "used": self.used, "suggest": self.suggest, "stage": self.stage, "timer": self.timer,
                 "status": "ask" if self.asks else self.status, "since": self.since, "doing": self.doing,
                 "ask": self.asks[0] if self.asks else None}
 
@@ -595,7 +612,9 @@ class Agent:
     def changed(self):
         now = "ask" if self.asks else self.status
         if now != self.shown:
+            usage.moved(self.shown, now, self.since)
             self.shown, self.since = now, time.time()
+            self.stage = self.lane()
             save()
             self.notify(now)
         emit({"t": "head", "agent": self.head()})
@@ -607,7 +626,7 @@ class Agent:
             return
         first = next((e["text"] for e in self.log if e["who"] == "me"), "")
         title = (self.title or first.split("\n")[0])[:40]
-        where = "なんでも" if self.folder == str(HOME) else Path(self.folder).name
+        where = "home" if self.folder == str(HOME) else Path(self.folder).name
         desktop_notice(f"{word}：{where}", title)
 
     def add(self, who, text):
@@ -619,7 +638,7 @@ class Agent:
     def start(self):
         cmd = [CLAUDE, "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
                "--include-partial-messages", "--permission-prompt-tool", "stdio", "--permission-mode", "auto", "--prompt-suggestions", "true"]
-        extra = ASK_RULE
+        extra = ASK_RULE + ("\n\n" + TIMER_RULE if self.timer else "")
         if self.cwd != self.folder:
             extra += f"\n\nこの仕事の作業フォルダは {self.folder} です。指定がなければここで作業してください。"
             rules = Path(self.folder) / "CLAUDE.md"
@@ -817,6 +836,256 @@ class Agent:
             self.changed()
 
 
+# 予約: 決まった時刻に、新しい会話を自動で始める。時刻は「平日 9時」のような言葉で受け取る
+timers = []  # {"id", "folder", "text", "spec", "when", "next", "on", "agent"}。agent は前の回の会話
+TIMER_RULE = ("この会話は、予約した時刻に自動で始まりました。本人は見ていないことがあります。"
+              "決められることは自分で決めて最後まで進め、終わりに結果を短くまとめてください。")
+WEEK = "月火水木金土日"
+
+
+def read_when(text, now=None):
+    """「毎日 9時」「平日 8:30」「月・木 朝7時」「毎月1日 10時」「明日 15時」「3時間ごと」を読む。読めない言葉が残ったら断る"""
+    now = now or datetime.now()
+    s = unicodedata.normalize("NFKC", text)
+    s = re.sub(r"\([^)]*\)", " ", s)
+    s = re.sub(r"[\s、。,・]+", " ", s).strip()
+    for a, b in (("正午", "12:00"), ("毎朝", "毎日 朝"), ("毎晩", "毎日 夜"), ("毎夜", "毎日 夜"), ("週末", "土日"), ("毎時間", "1時間ごと"), ("毎時", "1時間ごと")):
+        s = s.replace(a, b)
+    if not s:
+        raise ValueError("いつ動かすかを書いてください")
+
+    def take(pattern):
+        nonlocal s
+        m = re.search(pattern, s)
+        if m:
+            s = s[:m.start()] + " " + s[m.end():]
+        return m
+
+    def done(spec):
+        left = re.sub(r"ごろ|頃|[ のにとは]", "", s)
+        if left:
+            raise ValueError(f"「{left}」が読み取れません")
+        return spec
+
+    m = take(r"(\d{1,2}) ?時間(ごと|おき|毎)")
+    if m:
+        if not 1 <= int(m[1]) <= 24:
+            raise ValueError("1〜24時間ごとで書いてください")
+        return done({"kind": "hours", "n": int(m[1])})
+    times = set()
+    while True:
+        m = take(r"(午前|午後|朝|昼|夕方|夜)?の? ?(?<![\d/])(\d{1,2})(?::(\d{2})|時(?!間)(?:(半)|(\d{1,2})分)?)")
+        if not m:
+            break
+        h, mi = int(m[2]), 30 if m[4] else int(m[3] or m[5] or 0)
+        if m[1] == "夜" and h in (12, 24):
+            raise ValueError("夜12時は「0時」と書いてください（日付が変わった後の時刻です）")
+        if m[1] in ("午後", "夕方") and h < 12 or m[1] == "夜" and 5 <= h < 12 or m[1] == "昼" and h < 6:
+            h += 12
+        elif m[1] == "午前" and h == 12:
+            h = 0
+        if h > 23 or mi > 59:
+            raise ValueError("時刻は 0:00〜23:59 で書いてください")
+        times.add((h, mi))
+    times = [list(t) for t in sorted(times)]
+    if not times:
+        raise ValueError("時刻も書いてください（例：平日 9時）")
+    m = take(r"毎月 ?(?:(\d{1,2})日|末日?)")
+    if m:
+        if m[1] and not 1 <= int(m[1]) <= 31:
+            raise ValueError("日にちは 1〜31 で書いてください")
+        return done({"kind": "month", "day": int(m[1] or 31), "times": times})
+    if take("毎日"):
+        return done({"kind": "week", "days": list(range(7)), "times": times})
+    if take("平日"):
+        return done({"kind": "week", "days": list(range(5)), "times": times})
+    day, moved = None, False
+    m = take(r"(?:(\d{4})[年/] ?)?(\d{1,2})(?:/|月 ?)(\d{1,2})日?")
+    if m:
+        try:
+            day = datetime(int(m[1] or now.year), int(m[2]), int(m[3]))
+            moved = not m[1]
+        except ValueError:
+            raise ValueError("その日付はありません")
+    else:
+        for w, n in (("明後日|あさって", 2), ("明日|あした", 1), ("今日", 0)):
+            if take(w):
+                day = datetime(now.year, now.month, now.day) + timedelta(days=n)
+                break
+    if not day:
+        m = take(rf"(?:毎週|毎)?の? ?((?:[{WEEK}](?:曜日?)?[ と]*)+)")
+        if m:
+            days = sorted({WEEK.index(c) for c in re.sub("曜日?", "", m[1]) if c in WEEK})
+            return done({"kind": "week", "days": days, "times": times})
+    done(None)
+    if len(times) > 1:
+        raise ValueError("1回だけの予約は、時刻を1つにしてください（くり返すなら「毎日」などを付けます）")
+    at = (day or datetime(now.year, now.month, now.day)).replace(hour=times[0][0], minute=times[0][1])
+    if at <= now and not day:
+        at += timedelta(days=1)
+    elif at <= now and moved:
+        try:
+            at = at.replace(year=at.year + 1)
+        except ValueError:
+            raise ValueError("その日付はありません")
+    if at <= now:
+        raise ValueError("その時刻は、もう過ぎています")
+    return {"kind": "once", "at": at.isoformat()}
+
+
+def say_when(spec):
+    """読み取った結果を、決まった書き方にする（これをまた read_when で読める）"""
+    if spec["kind"] == "hours":
+        return f"{spec['n']}時間ごと"
+    if spec["kind"] == "once":
+        d = datetime.fromisoformat(spec["at"])
+        year = f"{d.year}年" if d.year != datetime.now().year else ""
+        return f"{year}{d.month}月{d.day}日({WEEK[d.weekday()]}) {d.hour}:{d.minute:02}"
+    times = "・".join(f"{h}:{m:02}" for h, m in spec["times"])
+    if spec["kind"] == "month":
+        return ("毎月末 " if spec["day"] == 31 else f"毎月{spec['day']}日 ") + times
+    days = spec["days"]
+    return ("毎日 " if len(days) == 7 else "平日 " if days == list(range(5)) else "毎週 " + "・".join(WEEK[d] for d in days) + " ") + times
+
+
+def next_time(spec, after=None):
+    """after より後で、次に動かす時刻（秒）。もう無ければ None"""
+    after = after or datetime.now()
+    if spec["kind"] == "hours":
+        return (after + timedelta(hours=spec["n"])).timestamp()
+    if spec["kind"] == "once":
+        at = datetime.fromisoformat(spec["at"])
+        return at.timestamp() if at > after else None
+    for n in range(63):
+        d = datetime(after.year, after.month, after.day) + timedelta(days=n)
+        if spec["kind"] == "week":
+            hit = d.weekday() in spec["days"]
+        else:  # 31日がない月は、月の最後の日に動かす
+            hit = d.day == min(spec["day"], calendar.monthrange(d.year, d.month)[1])
+        for h, m in spec["times"] if hit else []:
+            if d.replace(hour=h, minute=m) > after:
+                return d.replace(hour=h, minute=m).timestamp()
+    return None
+
+
+def save_timers():
+    with lock:
+        tmp = DATA / "timers.tmp"
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as f:
+            json.dump(timers, f, ensure_ascii=False)
+        tmp.replace(DATA / "timers.json")
+        emit({"t": "timers", "timers": timers})
+
+
+def set_timer(b):
+    """予約を足す・直す"""
+    text, name = str(b.get("text", "")).strip(), str(b.get("folder", "")).strip()
+    if not text:
+        raise ValueError("することを書いてください")
+    if not pick(name).is_dir():
+        raise ValueError("そのプロジェクトのフォルダが見つかりません")
+    with lock:
+        t = next((t for t in timers if t["id"] == b.get("id")), None)
+        if b.get("id") and not t:
+            raise ValueError("その予約は、もうありません")
+        if not t or str(b["when"]).strip() != t["when"]:  # 時刻を変えていなければ、次の時刻もそのまま
+            spec = read_when(str(b["when"]))
+            new = {"spec": spec, "when": say_when(spec), "next": next_time(spec), "on": True}
+        else:
+            new = {}
+        if not t:
+            t = {"id": uuid.uuid4().hex[:8], "agent": None}
+            timers.append(t)
+        t.update(new, text=text, folder=name)
+        save_timers()
+    autostart()
+    return {"id": t["id"]}
+
+
+def fire(t, now=False):
+    """予約を1回動かす。now は「今すぐ動かす」で、次の時刻は変えない"""
+    with lock:
+        if t not in timers or not now and not (t["on"] and t["next"] <= time.time()):
+            return
+        old = agents.get(t["agent"])
+        if old and (old.asks or old.status == "run"):  # 前の回が終わるまで待つ。重ねて動かさない
+            if now:
+                raise ValueError("前の回がまだ終わっていません")
+            return
+        folder, name = pick(t["folder"]), t["folder"] or "home"
+        same = sum(a.folder == str(folder) for a in agents.values())
+        a = Agent(name + (f" {same + 1}" if same else ""), str(folder), timer=t["id"])
+        agents[a.id] = a
+        t["agent"] = a.id
+        if not now:  # 先に次の時刻を書いておく。途中で受付が止まっても、二重に動かさない
+            t["next"] = next_time(t["spec"])
+            if not t["next"]:
+                timers.remove(t)
+        save_timers()
+        emit({"t": "add", "agent": a.full()})
+        # 前の回が無事に終わっていて、そのあと話していなければ、一覧から外す（記録は残り、p で開ける）
+        if old and old.status == "done" and old.id not in viewing and sum(e["who"] == "me" for e in old.log) == 1:
+            agents.pop(old.id)
+            old.close()
+            emit({"t": "del", "id": old.id})
+        try:
+            if not folder.is_dir():
+                raise OSError(f"フォルダがありません（{folder}）")
+            a.send(t["text"], [])
+        except OSError as e:
+            a.title = a.title or t["text"].split("\n")[0][:60]
+            a.add("err", f"予約を動かせませんでした：{e}")
+            a.status = "fail"
+            a.changed()
+
+
+def online():
+    """スリープから戻った直後など、まだネットにつながっていないときは待つ"""
+    if any(os.environ.get(k) for k in ("HTTPS_PROXY", "https_proxy")):
+        return True
+    try:
+        socket.create_connection(("api.anthropic.com", 443), 3).close()
+        return True
+    except OSError:
+        return False
+
+
+def tick():
+    """時刻が来た予約を動かす。パソコンが切れていて過ぎた分は、何回分でも、ついたときに1回だけ"""
+    while True:
+        try:
+            with lock:
+                ready = [t for t in timers if t["on"] and t["next"] <= time.time()]
+            if ready and online():
+                for t in ready:
+                    fire(t)
+        except Exception as e:  # 1つの予約の失敗で、ほかの予約まで止めない
+            print("予約を動かせませんでした:", e, flush=True)
+        time.sleep(5)
+
+
+def autostart():
+    """予約がある間だけ、パソコンに入ったとき受付が自分で始まるようにする（窓は開かない）"""
+    if "VIA_DATA" in os.environ:
+        return
+    f = HOME / ("Library/LaunchAgents/local.via.plist" if MAC else ".config/autostart/via.desktop")
+    me = str(HERE / "via.py")
+    try:
+        if not timers:
+            f.unlink(missing_ok=True)
+            return
+        f.parent.mkdir(parents=True, exist_ok=True)
+        if MAC:
+            f.write_bytes(plistlib.dumps({"Label": "local.via", "ProgramArguments": [sys.executable, me, "start"],
+                                          "RunAtLoad": True, "AbandonProcessGroup": True}))
+        else:
+            f.write_text(f'[Desktop Entry]\nType=Application\nName=via（予約を動かす）\nExec="{sys.executable}" "{me}" start\n'
+                         f"Icon={HERE / 'icon.svg'}\nTerminal=false\nNoDisplay=true\n")
+    except OSError as e:
+        print("自動で始まる設定を書けませんでした:", e, flush=True)
+
+
 class Web(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -831,8 +1100,9 @@ class Web(BaseHTTPRequestHandler):
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("X-Frame-Options", "DENY")
         # Claudeの返事に変なものが混ざっても、画面から外へ通信させない
-        self.send_header("Content-Security-Policy", "default-src 'none'; img-src data:; script-src 'unsafe-inline'; "
-                         "style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'")
+        self.send_header("Content-Security-Policy", "default-src 'none'; img-src data:; font-src 'self'; script-src 'unsafe-inline'; "
+                         "style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; "
+                         f"frame-src http://*.localhost:{SITE_PORT}")
         self.end_headers()
         self.wfile.write(body)
 
@@ -852,6 +1122,8 @@ class Web(BaseHTTPRequestHandler):
         if path == "/":
             icon = base64.b64encode((HERE / "icon.svg").read_bytes())
             self.reply(200, (HERE / "index.html").read_bytes().replace(b"ICON", icon, 1), "text/html")
+        elif path in ("/fonts/jetbrains-mono.ttf", "/fonts/mplus1code.ttf"):
+            self.reply(200, (HERE / path[1:]).read_bytes(), "font/ttf")
         elif path == "/folders":
             ROOTS[0].mkdir(exist_ok=True)
             self.reply(200, sorted({p.name for r in ROOTS if r.is_dir() for p in r.iterdir()
@@ -860,10 +1132,21 @@ class Web(BaseHTTPRequestHandler):
             q = parse_qs(urlparse(self.path).query)
             a = agents.get(q.get("id", [""])[0])
             self.reply(200, find_files(a, q.get("q", [""])[0]) if a else [])
+        elif path == "/pages":
+            a = agents.get(parse_qs(urlparse(self.path).query).get("id", [""])[0])
+            self.reply(200, find_pages(a) if a else [])
+        elif path == "/when":  # 書いた時刻を、どう読み取ったか
+            try:
+                spec = read_when(parse_qs(urlparse(self.path).query).get("q", [""])[0])
+                self.reply(200, {"when": say_when(spec), "next": next_time(spec)})
+            except ValueError as e:
+                self.reply(400, {"error": str(e)})
         elif path == "/docs":
             self.reply(200, documents())
         elif path == "/account":
             self.reply(200, account.info())
+        elif path == "/ideas":
+            self.reply(200, usage.view())
         elif path == "/doc":
             try:
                 f, row = document(parse_qs(urlparse(self.path).query).get("id", [""])[0])
@@ -886,7 +1169,9 @@ class Web(BaseHTTPRequestHandler):
         self.end_headers()
         q = queue.Queue()
         with lock:
-            q.put({"t": "all", "page": page(), "plan": plan, "voice": whisper.kind(), "commands": commands, "agents": [a.full() for a in agents.values()]})
+            q.put({"t": "all", "page": f"{page()}.{START}",  # 受付が入れ替わったときも、画面を読み直させる
+                    "plan": plan, "voice": whisper.kind(), "ideas": usage.fresh(),
+                    "home": HERE.name if HERE.parent in ROOTS else "", "commands": commands, "timers": timers, "agents": [a.full() for a in agents.values()]})
             listeners.append(q)
         try:
             while True:
@@ -932,9 +1217,11 @@ class Web(BaseHTTPRequestHandler):
                     raise ValueError("その会話は見つかりません")
                 old = {"session": row["session"], "title": row["title"], "cwd": str(folder),
                        "log": tail(sessions_dir(folder) / f"{row['session']}.jsonl")}
+            elif b.get("title"):  # ボードに書いた「これから」。始めるまでは題名だけ
+                old = {"title": str(b["title"]).strip()[:2000]}
             with lock:
                 same = sum(a.folder == str(folder) for a in agents.values())
-                a = Agent((name or "なんでも") + (f" {same + 1}" if same else ""), str(folder), **old)
+                a = Agent((name or "home") + (f" {same + 1}" if same else ""), str(folder), **old)
                 agents[a.id] = a
                 emit({"t": "add", "agent": a.full()})
                 fill_in()
@@ -975,13 +1262,55 @@ class Web(BaseHTTPRequestHandler):
             {"login": account.login, "cancel": account.cancel, "logout": account.logout,
              "code": lambda: account.code(b["code"])}[b["do"]]()
             return
+        if path == "/timer":
+            return set_timer(b)
+        if path == "/timerdo":
+            with lock:
+                t = next((t for t in timers if t["id"] == b["id"]), None)
+                if not t:
+                    raise ValueError("その予約は、もうありません")
+                if b["do"] == "run":
+                    fire(t, now=True)
+                elif b["do"] == "del":
+                    timers.remove(t)
+                elif b["do"] == "off":
+                    t["on"] = False
+                elif b["do"] == "on":  # 止めていた間の分は動かさず、次の時刻から
+                    after = next_time(t["spec"])
+                    if not after:
+                        raise ValueError("その時刻は、もう過ぎています。Enter で日時を直してください")
+                    t.update(on=True, next=after)
+                save_timers()
+            autostart()
+            return
+        if path == "/usage":  # どの操作を何回したかの数だけ
+            usage.from_screen(b["counts"])
+            return
+        if path == "/ideas":
+            if b["do"] == "make":
+                threading.Thread(target=usage.make, args=(CLAUDE, clean_env()), daemon=True).start()
+            elif b["do"] == "forget":
+                usage.forget()
+            else:
+                usage.close(b["id"], b["do"])
+            return
+        if path == "/site":
+            return open_site(b["target"])
         a = agents[b["id"]]
         if path == "/send":
             a.send(b.get("text", ""), b.get("images", []))
+            usage.sent(a.context)
         elif path == "/answer":
             a.answer(b["ask"], b)
         elif path == "/stop":
             a.interrupt()
+        elif path == "/stage":
+            if b["stage"] not in ("todo", "doing", "reply", "check", "closed"):
+                raise ValueError("その段階はありません")
+            with lock:
+                a.stage = b["stage"]
+                save()
+                emit({"t": "head", "agent": a.head()})
         elif path == "/delete":
             a.close()
             if a.proc:
@@ -1007,8 +1336,161 @@ class Web(BaseHTTPRequestHandler):
                 save()
 
 
+sites = {}  # 横に出しているサイト。名前（推測できない文字）→ 場所
+site_server = None
+
+
+def find_pages(agent, limit=300):
+    """横に出せるHTMLファイル。新しく直したものから"""
+    hits = []
+    for top in ROOTS if agent.folder == str(HOME) else [Path(agent.folder)]:
+        for here, dirs, files in os.walk(top):
+            dirs[:] = [d for d in dirs if d[0] != "." and d not in SKIP - {"dist"}]
+            for name in files:
+                f = Path(here, name)
+                if name[0] != "." and f.suffix.lower() in (".html", ".htm") and f.is_file():
+                    hits.append((f.stat().st_mtime, str(f), str(f.relative_to(top))))
+    return [{"target": t, "name": n, "time": m} for m, t, n in sorted(hits, reverse=True)[:limit]]
+
+
+def open_site(target):
+    """サイトを横に出す準備。target は、プロジェクトの中のHTMLファイルか、このパソコンで動いているサイトのURL"""
+    if not site_server:
+        raise ValueError(f"サイトを出す入口（{SITE_PORT}番）を、ほかのソフトが使っています")
+    if re.match(r"https?://", target):
+        u = urlparse(target)
+        if u.scheme != "http" or u.hostname not in ("localhost", "127.0.0.1") or (u.port or 80) in (PORT, SITE_PORT):
+            raise ValueError("出せるのは、このパソコンで動いているサイト（http://localhost:番号）だけです")
+        site, at = {"host": u.hostname, "port": u.port or 80}, (u.path or "/") + (f"?{u.query}" if u.query else "")
+        key = f"{u.hostname}:{u.port}"
+    else:
+        f = Path(target).resolve()
+        top = next((r.resolve() / f.relative_to(r.resolve()).parts[0] for r in ROOTS
+                    if f.is_relative_to(r.resolve()) and len(f.relative_to(r.resolve()).parts) > 1), None)
+        if not top or not f.is_file() or f.suffix.lower() not in (".html", ".htm"):
+            raise ValueError("そのページは見つかりません")
+        site, at = {"top": top, "base": f.parent, "seen": set()}, "/" + quote(str(f.relative_to(top)))
+        key = str(f.parent)
+    name = "s" + hashlib.sha256(f"{TOKEN} {key}".encode()).hexdigest()[:32]
+    with lock:
+        sites.setdefault(name, site)
+    return {"origin": f"http://{name}.localhost:{SITE_PORT}", "path": at, "top": str(site.get("top", ""))}
+
+
+class Site(BaseHTTPRequestHandler):
+    """サイトをそのまま渡す係。HTMLにだけ、クリックした所を調べる部品（pick.js）を足す。元のファイルは変えない"""
+    def log_message(self, *a):
+        pass
+
+    def give(self, code, body, kind, extra=()):
+        if kind.startswith("text/html"):
+            tag = (f'<script src="/__via/pick.js" data-home="http://127.0.0.1:{PORT}" data-since="{time.time_ns()}"></script>').encode()
+            m = re.search(rb"</head\s*>", body, re.I)
+            body = body[:m.start()] + tag + body[m.start():] if m else body + tag
+        self.send_response(code)
+        for k, v in [("Content-Type", kind), ("Content-Length", str(len(body))), ("Cache-Control", "no-store"), *extra]:
+            self.send_header(k, v)
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def handle_any(self):
+        try:
+            name, _, rest = (self.headers.get("Host") or "").partition(".")
+            site = sites.get(name) if rest == f"localhost:{SITE_PORT}" else None
+            path = unquote(urlparse(self.path).path)
+            if not site:
+                self.give(404, b"", "text/plain")
+            elif path == "/__via/pick.js":
+                self.give(200, (HERE / "pick.js").read_bytes(), "text/javascript; charset=utf-8")
+            elif path == "/__via/new":
+                since = int(parse_qs(urlparse(self.path).query).get("since", ["0"])[0])
+                self.give(200, json.dumps({"new": self.newer(site, since)}).encode(), "application/json")
+            elif "top" in site:
+                self.file(site, path)
+            else:
+                self.relay(site)
+        except (OSError, ValueError, http.client.HTTPException):  # 途中で閉じられた、など
+            self.close_connection = True
+
+    do_GET = do_HEAD = do_POST = do_PUT = do_PATCH = do_DELETE = do_OPTIONS = handle_any
+
+    def newer(self, site, since):
+        for f in list(site.get("seen", ())):
+            try:
+                if since < f.stat().st_mtime_ns < time.time_ns() - 300_000_000:  # 書いている途中は待つ
+                    return True
+            except OSError:
+                pass
+        return False
+
+    def file(self, site, path):
+        # / で始まる場所は、プロジェクトの一番上になければ、開いたHTMLのあるフォルダから探す
+        for base in (site["top"], site["base"]):
+            f = (base / path.lstrip("/")).resolve()
+            if f.is_dir():
+                if not path.endswith("/"):
+                    self.give(302, b"", "text/plain", [("Location", quote("/" + path.strip("/")) + "/")])
+                    return
+                f = f / "index.html"
+            # プロジェクトの外と、隠しファイル（.env や .git）は渡さない
+            if f.is_file() and f.is_relative_to(site["top"]) and not any(x[0] == "." for x in f.relative_to(site["top"]).parts):
+                site["seen"].add(f)
+                kind = mimetypes.guess_type(f.name)[0] or "application/octet-stream"
+                body = f.read_bytes()
+                if kind.startswith("text/") and kind != "text/html" or kind == "application/javascript":
+                    kind += "; charset=utf-8"
+                self.give(200, body, kind)
+                return
+        self.give(404, "<meta charset=utf-8><p>ページが見つかりません".encode(), "text/html; charset=utf-8")
+
+    def relay(self, site):
+        there, here = f"{site['host']}:{site['port']}", f"http://{self.headers['Host']}"
+        skip = {"host", "connection", "accept-encoding", "content-length", "transfer-encoding", "upgrade",
+                "if-none-match", "if-modified-since"}
+        head = {k: v.replace(here, f"http://{there}") for k, v in self.headers.items() if k.lower() not in skip}
+        size = int(self.headers.get("Content-Length") or 0)
+        c = http.client.HTTPConnection(site["host"], site["port"], timeout=60)
+        try:
+            c.request(self.command, self.path, self.rfile.read(size) if size else None,
+                      {**head, "Host": there, "Accept-Encoding": "identity"})
+            r = c.getresponse()
+        except OSError:
+            self.give(502, f"<meta charset=utf-8><p>http://{there} が動いていません。動かしてから、開き直してください。".encode(),
+                      "text/html; charset=utf-8")
+            return
+        # 枠の中に出すのを断る指定は外す（自分のサイトなので）
+        drop = {"content-type", "content-length", "cache-control", "connection", "transfer-encoding", "keep-alive", "date", "server",
+                "x-frame-options", "content-security-policy"}
+        extra = [(k, v.replace(f"http://{there}", here) if k.lower() == "location" else v)
+                 for k, v in r.getheaders() if k.lower() not in drop]
+        kind = r.getheader("Content-Type") or "application/octet-stream"
+        if kind.startswith("text/html") or self.command == "HEAD" or r.status in (204, 304):
+            self.give(r.status, r.read(), kind, extra)
+            return
+        self.send_response(r.status)  # 大きいものや、少しずつ届くものは、届いた分から渡す
+        for k, v in [("Content-Type", kind), ("Cache-Control", "no-store"), *extra]:
+            self.send_header(k, v)
+        self.end_headers()
+        while part := r.read1(65536):
+            self.wfile.write(part)
+            self.wfile.flush()
+
+
+def serve_sites():
+    global site_server
+    try:
+        site_server = ThreadingHTTPServer(("127.0.0.1", SITE_PORT), Site)
+    except OSError as e:  # 使えなくても、会話のほうは動かす
+        print("サイトを出す入口を開けません:", e, flush=True)
+        return
+    site_server.daemon_threads = True
+    threading.Thread(target=site_server.serve_forever, daemon=True).start()
+
+
 def shutdown(*_):
     save()
+    usage.save()
     for a in list(agents.values()):
         a.close()
     whisper.stop()
@@ -1044,6 +1526,7 @@ def watch():
                 if any(a.asks or a.status == "run" for a in agents.values()):
                     continue
                 save()
+                usage.save()
                 for a in agents.values():
                     a.close()
                 whisper.stop()
@@ -1065,10 +1548,18 @@ def serve():
         plan.update(json.loads((DATA / "plan.json").read_text()))
     except (FileNotFoundError, ValueError):
         pass
+    try:
+        timers[:] = json.loads((DATA / "timers.json").read_text())
+    except FileNotFoundError:
+        pass
+    usage.load(DATA, lambda: emit({"t": "ideas", "n": usage.fresh()}))
     signal.signal(signal.SIGTERM, lambda *_: threading.Thread(target=shutdown).start())
     fill_in()
+    serve_sites()
     threading.Thread(target=look_up, daemon=True).start()
     threading.Thread(target=watch, daemon=True).start()
+    threading.Thread(target=usage.keep, args=(CLAUDE, clean_env(), plan), daemon=True).start()
+    threading.Thread(target=tick, daemon=True).start()
     srv.serve_forever()
 
 
@@ -1087,6 +1578,7 @@ def alive():
 
 
 TOKEN = token()
+START = time.time_ns()
 if __name__ == "__main__":
     mode = sys.argv[1] if len(sys.argv) > 1 else "open"
     if mode == "serve":
@@ -1107,4 +1599,5 @@ if __name__ == "__main__":
             else:
                 sys.exit(f"起動できませんでした。{DATA}/server.log を見てください")
         url = f"http://127.0.0.1:{PORT}/?t={TOKEN}"
-        open_window(url)
+        if mode != "start":
+            open_window(url)

@@ -1,9 +1,8 @@
 <!doctype html><html lang="ja"><meta charset="utf-8"><title>via</title><link rel="icon" href="data:image/svg+xml;base64,ICON">
 <style>
-:root{color-scheme:light dark;--bg:#e9eae6;--col:#fbfbf9;--ink:#1d211f;--sub:#68706b;--line:#cfd2cb;--ask:#c7362b;--run:#c3dcf5;--done:#b5e0c6;--code:#eeefea}
-@media(prefers-color-scheme:dark){:root{--bg:#121413;--col:#1b1e1c;--ink:#e5e8e4;--sub:#98a19b;--line:#343936;--ask:#b93329;--run:#22486b;--done:#24553d;--code:#282c29}}
+:root{color-scheme:dark;--bg:#181820;--col:#1f1f28;--ink:#dcd7ba;--sub:#9a9788;--line:#363646;--ask:#8f2f38;--run:#2d4f7c;--done:#43603f;--code:#16161d;--sel:#2d4f67;--me:#ffa066;--say:#98bb6c;--red:#ff6c6c;--blue:#7fb4ca;--on:#fff}
 *{box-sizing:border-box}html{font-size:15px}
-body{margin:0;height:100vh;background:var(--line);color:var(--ink);font:15px/1.75 "Noto Sans CJK JP","Hiragino Sans",sans-serif}
+body{margin:0;height:100vh;background:var(--line);color:var(--ink);font:10pt/1.75 "JetBrains Mono","M PLUS 1 Code","Noto Sans Mono CJK JP","Hiragino Sans",monospace}
 button,textarea,input{font:inherit;color:inherit}
 body{display:grid;grid-template-columns:270px minmax(0,1fr);gap:1px}
 #side{background:var(--bg);display:flex;flex-direction:column;min-height:0;height:100vh}
@@ -23,7 +22,7 @@ body.wide:not(.peek){grid-template-columns:minmax(0,1fr)}body.wide:not(.peek) #s
 .row.shown{border-left-color:var(--sub)}.row.unseen,.row.now{font-weight:700}.row small{font-weight:400}.row:not(.idle) small{color:inherit}
 .row:hover div{text-decoration:underline}
 #tree p{margin:14px;color:var(--sub);font-size:13px}
-#plan{padding:8px 14px;border-top:1px solid var(--line);font-size:12px;line-height:1.7;color:var(--sub)}#plan:empty{display:none}#plan b{color:var(--ink)}#plan div{display:flex;justify-content:space-between}.full{color:#c7362b;font-weight:700}
+#plan{padding:8px 14px;border-top:1px solid var(--line);font-size:12px;line-height:1.7;color:var(--sub)}#plan:empty{display:none}#plan b{color:var(--ink)}#plan div{display:flex;justify-content:space-between}.full{color:var(--red);font-weight:700}
 .info{flex:none;font-size:13px;white-space:nowrap;color:var(--sub)}.col:not(.idle) .info{color:inherit}
 #open{border:0;border-top:1px solid var(--line);background:none;padding:9px 14px;text-align:left;cursor:pointer}#open:hover{background:var(--code)}
 #cols{height:100vh;min-width:0;background:var(--col)}.col{height:100%}.col:not(.pane){display:none}#cols{display:grid;gap:1px;grid-template:repeat(12,minmax(0,1fr))/repeat(12,minmax(0,1fr))}body.split #cols{background:var(--line)}body.split .col header{border-top:5px solid transparent}body.split .col.now header{border-top-color:var(--ink)}body.split .col:not(.now) .log{opacity:.72}
@@ -36,12 +35,13 @@ body.wide:not(.peek){grid-template-columns:minmax(0,1fr)}body.wide:not(.peek) #s
 header button{border:0;background:none;color:inherit;font-size:13px;padding:2px 4px;cursor:pointer;opacity:.65}
 header button:hover{opacity:1;text-decoration:underline}
 .ask header,.wait header,.fail header{background:var(--ask);color:#fff}.ask .state,.wait .state,.fail .state{color:inherit;font-weight:700}.run header{background:var(--run)}.done header,.stop header{background:var(--done)}.run .state,.done .state,.stop .state{color:inherit}
+.log,.col textarea{font-size:11pt}/* 文字は、読む所と書く所が11pt、ほかは10pt以下 */
 .log{flex:1;overflow-y:auto;padding:22px 14px;overflow-wrap:anywhere}
 .log>div{margin:0 auto 18px;max-width:46rem}
 .me{color:var(--sub);white-space:pre-wrap;border-left:3px solid var(--line);padding-left:10px}
-.err{white-space:pre-wrap;color:#bd3a20}
+.err{white-space:pre-wrap;color:var(--red)}
 .log p{margin:0 0 .7em}.log ul,.log ol{margin:0 0 .7em;padding-left:1.5em}.log h4{margin:1em 0 .3em;font-size:1em}
-.log a{color:inherit}pre,code{background:var(--code);font:13px/1.6 "Noto Sans Mono CJK JP",Menlo,monospace}
+.log a{color:inherit}pre,code{background:var(--code);font:13px/1.65 "JetBrains Mono","M PLUS 1 Code","Noto Sans Mono CJK JP",Menlo,monospace}
 pre{padding:10px;overflow-x:auto;margin:0 0 .7em}code{padding:1px 4px}pre code{padding:0}
 .q{padding:12px 14px;border-top:3px solid var(--ask);max-height:55%;overflow-y:auto}
 .q p{margin:0 auto 8px;font-weight:700}.q pre{margin:0 auto 8px;max-height:9em;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -50,7 +50,7 @@ pre{padding:10px;overflow-x:auto;margin:0 0 .7em}code{padding:1px 4px}pre code{p
 .q button.on{font-weight:700}.q small{color:var(--sub);display:block;line-height:1.5}
 textarea{border:0;border-top:1px solid var(--line);background:none;resize:none;padding:12px max(150px,calc(50% - 23rem)) 12px max(14px,calc(50% - 23rem));outline:0;height:84px;flex:none}
 .col{position:relative}.voice{position:absolute;right:14px;bottom:14px;border:1px solid var(--line);background:var(--col);padding:5px 12px;cursor:pointer}.voice:hover{background:var(--code)}.mic .voice{background:var(--ask);color:#fff;border-color:var(--ask)}
-.sug{position:absolute;left:max(14px,calc(50% - 23rem));right:14px;max-width:46rem;bottom:84px;background:var(--col);border:1px solid var(--ink);z-index:2;font-size:14px}.sug div{display:flex;gap:12px;padding:3px 10px;cursor:pointer;white-space:nowrap}.sug div.on{background:var(--run)}.sug b{flex:none;max-width:75%;overflow:hidden;text-overflow:ellipsis}.sug span{overflow:hidden;text-overflow:ellipsis;color:var(--sub)}.sug small{display:block;padding:2px 10px;color:var(--sub);border-top:1px solid var(--line)}
+.sug{position:absolute;left:max(14px,calc(50% - 23rem));right:14px;max-width:46rem;bottom:84px;background:var(--col);border:1px solid var(--ink);z-index:2;font-size:10pt}.sug div{display:flex;gap:12px;padding:3px 10px;cursor:pointer;white-space:nowrap}.sug div.on{background:var(--run)}.sug b{flex:none;max-width:75%;overflow:hidden;text-overflow:ellipsis}.sug span{overflow:hidden;text-overflow:ellipsis;color:var(--sub)}.sug small{display:block;padding:2px 10px;color:var(--sub);border-top:1px solid var(--line)}
 .work{flex:none;max-height:30%;overflow-y:auto;font-size:13px;color:var(--sub);padding:0 max(14px,calc(50% - 23rem))}.work>div{padding:3px 0}.work .live{display:flex;gap:10px;color:var(--ink);background:var(--run);padding:3px 10px;border-bottom:1px solid var(--col)}.work b{flex:none;width:4em}.work span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.work small{flex:none}
 header .state{flex:none}.q button:last-of-type{border-bottom:1px solid var(--line)}
 .mic textarea{box-shadow:inset 0 5px 0 var(--ask)}
@@ -67,26 +67,99 @@ header .state{flex:none}.q button:last-of-type{border-bottom:1px solid var(--lin
 #sl{background:var(--bg);overflow-y:auto;padding:10px 0}#sl h3{font-size:12px;margin:14px 14px 2px;color:var(--sub)}
 #sl button{display:block;width:100%;border:0;border-left:6px solid transparent;background:none;text-align:left;padding:4px 8px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#sl button:hover{text-decoration:underline}#sl .on{background:var(--col);border-left-color:var(--ink);font-weight:700}#sl .no{color:var(--sub)}
 #sr{display:flex;flex-direction:column;min-width:0;min-height:0}#sr header{display:flex;gap:6px;align-items:center;padding:8px 16px;font-size:13px;border-bottom:1px solid var(--line)}#sr header span{flex:1;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#sr button{border:0;background:none;padding:4px 8px;cursor:pointer}#sr button:hover{text-decoration:underline}#sr textarea{flex:1;height:auto;padding:16px 20px;font-size:14px;line-height:1.8;border:0}#sr textarea:focus{box-shadow:inset 0 3px 0 var(--ink)}
+#sr button{border:0;background:none;padding:4px 8px;cursor:pointer}#sr button:hover{text-decoration:underline}#sr textarea{flex:1;height:auto;padding:16px 20px;font-size:10pt;line-height:1.8;border:0}#sr textarea:focus{box-shadow:inset 0 3px 0 var(--ink)}
 #acc{padding:20px 24px;overflow:auto}#acc dl{display:grid;grid-template-columns:9em 1fr;margin:0 0 20px;row-gap:6px}#acc dt{color:var(--sub)}#acc dd{margin:0;overflow-wrap:anywhere}#acc p{max-width:40em}#acc button{border:1px solid var(--line);padding:6px 14px;margin:0 8px 8px 0}#acc input{border:0;border-bottom:2px solid var(--ink);background:none;padding:4px 0;width:16em;margin-right:8px}
 #foot{display:flex;border-top:1px solid var(--line)}#foot button{flex:auto;white-space:nowrap;border:0!important}
 #box{position:fixed;inset:0;background:#0006;display:none;place-items:center;z-index:9}#box.on{display:grid}#box>div{background:var(--col);padding:20px 24px;max-width:min(480px,92vw)}#box p{margin:0 0 16px;white-space:pre-wrap}#box button{border:1px solid var(--line);background:none;padding:6px 14px;margin-right:8px;cursor:pointer}#box button:focus{outline:3px solid var(--ink);outline-offset:-1px}
 #help{position:fixed;inset:0;background:#0006;display:none;place-items:center}#help.on{display:grid}#help>div{background:var(--col);padding:16px 22px;max-height:92vh;overflow:auto}
-#help>div>div{display:flex;line-height:1.95}#help b{width:3.6em}
+#help>div{width:min(1000px,94vw);columns:2;column-gap:32px}@media(max-width:760px){#help>div{columns:auto}}#help section{break-inside:avoid;padding-bottom:14px}#help h3{margin:0 0 4px;font-size:10pt;border-bottom:1px solid var(--line)}#help section div{display:flex;line-height:1.5;padding:2px 0}#help b{flex:none;width:3.6em}
 #off{position:fixed;bottom:0;left:0;right:0;background:#bd3a20;color:#fff;padding:6px 14px;display:none}
 button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+/* 配色は Kanagawa から。墨色の地、あたたかい白の文字、目立たない線。オレンジは「今ここ」、緑の文字は自分の言葉。色の帯の上の文字は --on */
+::placeholder{color:var(--sub);opacity:1;font-size:13px}#cfg{background:none}#cfg:hover{background:var(--code)}
+#tree h2{color:var(--sub)}#tree .row{color:var(--ink)}#tree .row:not(.idle),.col:not(.idle) header,.q button.on,.q button.on small,.work .live{color:var(--on)}.row.shown{border-left-color:var(--sub)}#tree .row.now{border-left-color:var(--me);box-shadow:inset 0 0 0 2px var(--me)}
+body.split .col.now header{border-top-color:var(--me)}header button{opacity:.9}
+.log>div,.q>*,.sug{max-width:50rem}.log>div{margin-bottom:28px}
+.log .me{position:relative;border:0;padding:0 0 0 2ch;color:var(--say);font-weight:700;margin-bottom:14px}.log .me:before{content:">";position:absolute;left:0}
+.log h4{margin:1.5em 0 .4em}.log li{margin-bottom:.3em}.log li::marker{color:var(--me)}.log code{color:var(--blue)}.log pre{border:1px solid var(--line);padding:12px 14px}.log pre code{color:inherit}
+textarea{padding-left:max(14px,calc(50% - 25rem));padding-right:max(170px,calc(50% - 25rem))}.work{padding-left:max(14px,calc(50% - 25rem));padding-right:max(14px,calc(50% - 25rem))}.sug{left:max(14px,calc(50% - 25rem))}
+.col:focus-within textarea{box-shadow:inset 0 3px 0 var(--me)}#find:focus{box-shadow:inset 0 -3px 0 var(--me)}.mic textarea{box-shadow:inset 0 5px 0 var(--ask)}
+.q button:hover,.voice:hover{background:var(--sel)}button:focus-visible{outline-color:var(--me)}
+#new>div,#set>div,#box>div,#help>div{border:1px solid var(--line)}#help b{color:var(--me)}
+/* 文字は少なく。状態は絵と色、時間は小さく。たまに使うボタンは、マウスを乗せたときだけ出す（キーはいつでも効く） */
+.ic{flex:none;display:inline-flex;width:1em;height:1em}.ic svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:square}
+.ic.run{animation:spin 1.4s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){.ic.run{animation:none}}
+#tree .row{display:flex;align-items:center;gap:9px;padding:6px 12px 6px 8px}#tree .row div{flex:1}#tree .row small{flex:none;max-width:45%;font-size:11px;opacity:.8}
+#tree h2{position:relative;font-size:12px;margin:16px 14px 4px}#tree h2 button{opacity:0}#tree h2 button:first-of-type{position:absolute;right:5.5em}#tree h2 button:last-of-type{position:absolute;right:0}#tree h2 button{background:var(--bg)}#tree h2:hover button,#tree h2:focus-within button{opacity:1}
+#foot{align-items:center;padding-right:6px}#foot #plan{flex:1;display:flex;flex-wrap:wrap;gap:0 12px;border:0;padding:7px 0 7px 14px;font-size:11px}#foot button{flex:none;margin-left:auto;padding:8px;font-size:14px;color:var(--sub);display:flex}#foot button+button{margin-left:0}#foot button:hover{color:var(--ink)}
+#hide{display:flex;align-items:center;font-size:14px}
+.col header{position:relative;align-items:center;flex-wrap:nowrap!important;padding:6px 14px}.col.idle header{background:var(--bg)}.col header b{flex:0 1 auto!important;max-width:none!important}.col header b small{font-size:11px;font-weight:400;margin-right:9px;opacity:.85}.col header>span:not(.state):not(.info){display:flex}
+.col .state{font-size:11px;font-weight:400!important;flex:0 1 auto!important;min-width:0}.col .info{font-size:11px;margin-left:auto;opacity:.85}
+.acts{position:absolute;right:0;top:0;bottom:0;display:flex;align-items:center;gap:6px;padding:0 12px;background:inherit;opacity:0}header:hover .acts,.acts:focus-within{opacity:1}
+.col header .list{align-items:center;gap:5px}body.wide:not(.peek) .col.now .list{display:flex!important}
+.voice{display:flex;padding:9px;font-size:16px}.work{font-size:11px}.work .live{font-size:13px}textarea{padding-right:max(64px,calc(50% - 25rem))}
+.log{font-size:10pt}::highlight(sel){background:var(--sel);color:#fff}::highlight(cur){background:var(--me);color:#000}.read textarea{box-shadow:inset 0 3px 0 var(--me)}
+.seek{position:absolute;left:14px;right:64px;bottom:92px;max-width:50rem;margin:auto;padding:6px 10px;border:1px solid var(--me);background:var(--col);outline:0;z-index:3}
+.copied{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:var(--me);color:#000;padding:4px 14px;white-space:nowrap;z-index:3}
+/* 探す欄は / を押したときだけ出す。枠の場所と大きさは cols() が決める */
+#top{display:none}body.peek #top{display:flex}#tree{padding-top:4px}#foot #hide{padding:8px}#foot #hide:hover{text-decoration:none}
+#cols{display:block;position:relative;overflow:hidden}.col{position:absolute}
+/* 横に出したサイトと、そこに付けるコメント */
+.site{position:absolute;display:flex;flex-direction:column;background:var(--col);border-left:1px solid var(--line)}.site[hidden]{display:none}.site.in header{box-shadow:inset 0 3px 0 var(--me)}
+.site header{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--line);font-size:11px;color:var(--sub);flex:none}.site header span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.site header button{display:flex;gap:6px;align-items:center}.site header .on{background:var(--me);color:#000;padding:2px 8px}
+.site .view{flex:1;position:relative;min-height:0;background:#fff}.site iframe{border:0;width:100%;height:100%;display:block;color-scheme:normal}
+.cmt{position:absolute;width:min(340px,calc(100% - 16px));background:var(--col);border:2px solid var(--me);z-index:2}.cmt small{display:block;padding:4px 10px;font-size:11px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cmt textarea{display:block;width:100%;height:76px;padding:8px 10px;font-size:10pt}.cmt textarea:focus{box-shadow:inset 0 3px 0 var(--me)}.cmt.hear{border-color:var(--ask)}
+.pics div{display:flex;gap:8px;max-width:50rem;margin:0 auto}.pics{max-height:30%;overflow-y:auto;flex:none}.pics button{border:0;background:none;padding:1px 0;cursor:pointer;text-align:left;color:var(--ink)}.pics button:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pics button:hover{text-decoration:underline}.pics b{color:var(--me);margin-right:1ch}
+/* ボード（t）: 会話を5つの列で見る。済みの列は色を付けず静かに */
+#board{display:none;position:fixed;top:0;right:0;bottom:0;left:271px;background:var(--bg);z-index:4;flex-direction:column}#board.on{display:flex}body.wide:not(.peek) #board{left:0}
+#memo{flex:none;border:0;border-bottom:1px solid var(--line);background:none;padding:12px 14px;outline:0;box-shadow:inset 0 -3px 0 var(--me)}#memo[hidden]{display:none}
+#lanes{flex:1;min-height:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--line)}
+.lane{background:var(--bg);display:flex;flex-direction:column;min-height:0}.lane.over{background:var(--sel)}.lane h2{flex:none;display:flex;gap:10px;align-items:baseline;margin:0;padding:8px 12px;font-size:12px;color:var(--sub)}.lane h2 small{font-weight:400}.lane h2 button{margin-left:auto;border:0;background:none;padding:0 4px;cursor:pointer;color:var(--sub)}.lane h2 button:hover{color:var(--ink)}
+.lane>div{flex:1;overflow-y:auto;padding:2px 8px 12px}
+.card{display:flex;gap:9px;width:100%;text-align:left;border:1px solid var(--line);background:none;color:var(--ink);padding:8px 10px;margin-bottom:6px;cursor:pointer;line-height:1.5}.card>.ic{margin-top:.25em}.card>div{flex:1;min-width:0}
+.card b{font-weight:400;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}.card.unseen b{font-weight:700}.card small{display:block;font-size:11px;opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card:is(.run,.ask,.wait,.fail,.done,.stop){color:var(--on)}.card.run{background:var(--run)}.card.ask,.card.wait,.card.fail{background:var(--ask)}.card.done,.card.stop{background:var(--done)}.lane:last-child .card:not(.run):not(.ask){background:none;color:var(--sub)}
+.card{position:relative}.rm{position:absolute;right:4px;top:4px;padding:5px;display:flex;font-size:12px;background:var(--bg);color:#fff;opacity:0}.card:hover .rm{opacity:1}.rm:hover{background:var(--ask)}
+.card:hover b{text-decoration:underline}.card.now{outline:2px solid var(--me);outline-offset:-1px}
+/* 予約（S） */
+#timers{position:fixed;inset:0;background:#0006;display:none;place-items:start center;padding-top:10vh;z-index:5}#timers.on{display:grid}#timers>div{background:var(--col);border:1px solid var(--line);width:min(620px,94vw);max-height:80vh;overflow-y:auto;padding:16px 20px}
+#timers h3{margin:0 0 10px;font-size:10pt}#timers p{margin:12px 0 0;font-size:11px;color:var(--sub)}#timers button{border:1px solid var(--line);background:none;padding:6px 14px;margin:12px 8px 0 0;cursor:pointer}#timers button:hover{background:var(--sel)}
+#timers button:has(b){display:grid;grid-template-columns:1fr auto;gap:0 12px;width:100%;text-align:left;border-color:var(--line);padding:8px 10px;margin:0 0 6px}#timers button.now{outline:2px solid var(--me);outline-offset:-1px}#timers button.off{color:var(--sub)}#timers button div{grid-column:1/3;font-size:12px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#timers small{font-size:11px;color:var(--sub)}#timers .add{border:0!important;padding:4px 2px;margin:4px 0 0;color:var(--sub)}
+#timers label{display:grid;grid-template-columns:5.5em 1fr;align-items:start;margin-bottom:10px}#timers label span{padding-top:5px;font-size:12px;color:var(--sub)}#timers label small{grid-column:2;min-height:1.75em}#timers input,#timers select,#timers textarea{width:100%;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;padding:5px 10px;outline:0;box-shadow:none}#timers textarea{height:8em}#timers .now{border-color:var(--me)}#timers label :focus{outline:1px solid var(--me)}#timers .hear{border-color:var(--ask);outline:1px solid var(--ask)}
+#bb{border:0;background:none;cursor:pointer}
+/* おすすめ（;） */
+#cfg.new{position:relative}#cfg.new:after{content:'';position:absolute;right:3px;top:3px;width:7px;height:7px;border-radius:50%;background:var(--me)}
+#ideas{padding:14px 20px;overflow:auto}#ideas section{border:1px solid var(--line);padding:10px 14px;margin:0 0 10px;max-width:46rem}#ideas section.on{outline:2px solid var(--me);outline-offset:-1px}#ideas section>b{display:block}#ideas p{margin:4px 0;max-width:46rem}#ideas small,#ideas .why,#ideas details{color:var(--sub);font-size:12px}#ideas section>div{margin:6px 0 0 -8px}#ideas summary{cursor:pointer;margin-top:18px}#ideas dl{display:grid;grid-template-columns:max-content 1fr;gap:2px 20px}#ideas dd{margin:0}
+#help{overflow:auto;padding:3vh 0}#help>div{width:min(1400px,96vw);max-height:none;columns:3 340px}
 </style>
-<nav id="side"><div id="top"><input id="find" placeholder="/ 会話を探す"><button id="hide" title="一覧を隠す（b）">隠す</button></div><div id="tree"></div><div id="plan"></div><div id="foot"><button id="open">プロジェクト（o）</button><button id="cfg">設定（,）</button></div></nav><main id="cols"></main>
+<nav id="side"><div id="top"><input id="find" placeholder="/ 探す" title="会話を探す（/）"></div><div id="tree"></div><div id="foot"><div id="plan"></div><button id="bb" title="ボード（t）" aria-label="ボード"></button><button id="tb" title="予約（S）" aria-label="予約"></button><button id="open" title="プロジェクトを開く（o）" aria-label="プロジェクトを開く"></button><button id="cfg" title="設定（,）" aria-label="設定"></button><button id="hide" title="一覧を隠す（b）" aria-label="一覧を隠す"></button></div></nav><main id="cols"></main>
+<div id="board"><input id="memo" hidden><div id="lanes"></div></div>
 <div id="new"><div><input id="nq" placeholder="どのプロジェクト？"><div id="list"></div>
 <p id="keys">打って絞り、Enter で決定。jk と続けて打つか Esc を押すと、j k で選べます</p></div></div>
 <div id="set"><div><nav id="sl"></nav><div id="sr"></div></div></div>
+<div id="timers"><div></div></div>
 <div id="box"><div></div></div>
 <div id="help"><div></div></div>
 <div id="off">つながっていません。アプリ一覧から「via」を開き直してください。</div>
 <script>
 const T=new URLSearchParams(location.search).get('t'),$=s=>document.querySelector(s),A=new Map();let folders=[];
+for(const[n,f,w]of[['JetBrains Mono','jetbrains-mono','100 800'],['M PLUS 1 Code','mplus1code','100 700']]){const x=new FontFace(n,`url(/fonts/${f}.ttf?t=${encodeURIComponent(T)})`,{weight:w});document.fonts.add(x);x.load().catch(()=>{})}
+// 使い方の記録: どの操作を何回したかの数だけを受付に渡す。入力欄で打った文字は見ない
+let uses={},runs=[0,'',0];const use=n=>{uses[n]=(uses[n]||0)+1},useSend=()=>{if(!Object.keys(uses).length)return;const counts=uses;uses={};fetch('/usage',{method:'POST',headers:{'X-Token':T},body:JSON.stringify({counts}),keepalive:true}).catch(()=>{})};
+setInterval(useSend,20000);addEventListener('pagehide',useSend);
+addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||/^(INPUT|TEXTAREA)$/.test(e.target.tagName))return;const k=e.key==' '?'Space':letter(e);if(!/^([!-~]|Enter|Escape|Tab|Space|Arrow\w+)$/.test(k))return;
+  const at=boxDone?'確認の窓':sd?sd.cur=='ideas'?'おすすめ':'設定':$('#new').classList.contains('on')?'選ぶ窓':td?'予約':nb?'コメント':$('#help').classList.contains('on')?'キー一覧':bd?'ボード':rd?'読む':cur&&cur.web&&cur.web.in?'サイト':'移動';
+  use(`${at} ${at=='移動'&&!/^([0-9gq]|Escape)$/.test(k)&&!KEYS.some(x=>x[0]==k)?'効かないキー':'キー'} ${k}`);
+  if(at=='移動'&&/^[jk]$/.test(k)){const n=Date.now();runs=runs[1]==k&&n-runs[2]<1500?[runs[0]+1,k,n]:[1,k,n];if(runs[0]==5)use(k+'を続けて5回以上')}else runs=[0,'',0]},true);
+addEventListener('click',e=>{if(!e.detail||!e.target.closest)return;if(e.target.closest('#tree')){use('マウス 会話を選ぶ');return}const b=e.target.closest('button[title]'),m=b&&b.title.match(/（([!-~])）$/);if(m&&KEYS.some(x=>x[0]==m[1]))use('マウス '+m[1])},true);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const post=async(p,b)=>{const r=await fetch(p,{method:'POST',headers:{'X-Token':T},body:JSON.stringify(b)});const j=await r.json();if(!r.ok)throw Error(j.error||'うまくいきませんでした');return j};
+// 状態とボタンの絵。言葉は title（マウスを乗せると出る）に残す
+const ICO={clock:'<circle cx="8" cy="8" r="6"/><path d="M8 4.500V8l2.500 1.500"/>',run:'<path d="M8 2a6 6 0 1 1-6 6"/>',ask:'<path d="M5 5.6a3 3 0 1 1 4.4 2.7C8.4 8.9 8 9.4 8 10.3M8 13v.1"/>',done:'<path d="m2.500 8.500 3.700 3.700 7.300-8"/>',stop:'<path d="M4 4h8v8H4z" fill="currentColor"/>',fail:'<path d="m4 4 8 8M12 4l-8 8"/>',idle:'<circle cx="8" cy="8" r="2"/>',
+  menu:'<path d="M2 4h12M2 8h12M2 12h12"/>',hide:'<path d="M9.500 3.500 5 8l4.500 4.500"/>',board:'<path d="M2 3h3v10H2zM6.500 3h3v6h-3zM11 3h3v8h-3z"/>',open:'<path d="M1.500 13V3h4.500l1.500 2h7v8z"/>',cfg:'<path d="M2 5h6M12 5h2M2 11h2M8 11h6"/><circle cx="10" cy="5" r="2"/><circle cx="6" cy="11" r="2"/>',web:'<path d="M1.500 3h13v10h-13zM1.500 6h13"/>',note:'<path d="M2 2.500h12v8H7.500L4.500 13.500v-3H2z"/>',mic:'<path d="M8 1.800a2 2 0 0 1 2 2v4a2 2 0 0 1-4 0v-4a2 2 0 0 1 2-2zM3.500 7.500a4.500 4.500 0 0 0 9 0M8 12v2.500"/>'};
+const ico=k=>{const e=el('span','ic '+k);e.innerHTML=`<svg viewBox="0 0 16 16" aria-hidden="true">${ICO[k]}</svg>`;if(k=='run')e.style.animationDelay=-(Date.now()%1400)+'ms';return e};
+const mark_=v=>ico(v.a.status=='wait'?'ask':v.a.status);
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const inl=s=>esc(s).split(/(`[^`]+`)/).map(x=>/^`[^`]+`$/.test(x)?`<code>${x.slice(1,-1)}</code>`:x.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noreferrer">$1</a>')).join('');
 function md(src){return src.split(/(```[\s\S]*?(?:```|$))/).map(b=>{
@@ -101,47 +174,53 @@ function md(src){return src.split(/(```[\s\S]*?(?:```|$))/).map(b=>{
   end();return o}).join('')}
 
 function build(a){
-  const c=el('section','col'),h=el('header'),st=el('span','state'),stop=el('button','','止める'),nm=el('b'),x=el('button','','閉じる'),log=el('div','log'),wk=el('div','work'),q=el('div'),pics=el('div','pics'),ta=el('textarea');
-  const ls=el('button','list','一覧');ls.title='一覧を出す（b）';ls.onclick=()=>side(true);const inf=el('span','info'),ru=el('button','','CLAUDE.md');ru.title='決まりを開く（m）';ru.onclick=()=>openSet('mine');const vb=el('button','voice','声で入力（f）');vb.onmousedown=e=>e.preventDefault();vb.onclick=()=>{vb.blur();voice()};const sp=el('button');sp.onclick=()=>{sp.blur();panes.length>1?unsplit(v):split('v')};c.addEventListener('mousedown',()=>{if(cur!=v)open_(v,false)});const del=el('button','','削除');del.title='会話をゴミ箱に入れる（D）';del.onclick=()=>erase(v);h.append(ls,nm,st,inf,sp,ru,stop,x,del);c.append(h,log,wk,q,pics,ta,vb);
-  const v={a,c,st,stop,log,q,ta,pics,imgs:[],unseen:false,live:null,pick:null};v.nm=nm;v.wk=wk;v.inf=inf;v.sp=sp;A.set(a.id,v);$('#cols').append(c);
+  const c=el('section','col'),h=el('header'),st=el('span','state'),stop=el('button','','止める'),nm=el('b'),log=el('div','log'),wk=el('div','work'),q=el('div'),pics=el('div','pics'),ta=el('textarea');
+  const ic=el('span'),acts=el('div','acts'),ls=el('button','list');ls.title='一覧を出す（b）';ls.onclick=()=>side(true);const inf=el('span','info');const vb=el('button','voice');vb.append(ico('mic'));vb.title='声で入力（f）';vb.onmousedown=e=>e.preventDefault();vb.onclick=()=>{vb.blur();voice()};c.addEventListener('mousedown',()=>{siteIn(v,false);if(cur!=v)open_(v,false)});const wb=el('button');wb.append(ico('web'));wb.title='サイトを横に出す・しまう（e）';wb.setAttribute('aria-label',wb.title);wb.onclick=()=>{wb.blur();open_(v,false);webKey()};acts.append(stop,wb);h.append(ls,ic,nm,st,inf,acts);c.append(h,log,wk,q,pics,ta,vb);
+  const v={a,c,st,stop,log,q,ta,pics,imgs:[],notes:[],web:null,unseen:false,live:null,pick:null};v.nm=nm;v.ic=ic;v.wk=wk;v.inf=inf;A.set(a.id,v);$('#cols').append(c);
   a.log.forEach(e=>line(v,e));if(a.live)live(v,a.live);
   stop.onclick=()=>post('/stop',{id:a.id});
-  x.onclick=()=>{(v.a.status!='run'&&v.a.status!='ask'?Promise.resolve(true):yes(`「${title(v)}」は作業中です。止めて閉じますか？`,'閉じる')).then(ok=>ok&&post('/close',{id:a.id}))};
-  ta.onfocus=()=>{if(cur!=v)open_(v,true);v.unseen=false;paint(v)};ta.onblur=()=>{sugOff();hint(v)};
+  ta.onfocus=()=>{siteIn(v,false);if(cur!=v)open_(v,true);v.unseen=false;paint(v)};ta.onblur=()=>{sugOff();hint(v)};
   ta.oninput=()=>sugLook(v);ta.onkeydown=e=>{if(e.code=='KeyF'&&!ta.value&&!e.ctrlKey&&!e.metaKey)track('f typed as text');
     // 日本語入力がオンでも番号で答えられるように、打った数字を消してから選ぶ
     if(v.a.ask&&!ta.value&&!e.isComposing&&e.keyCode==229&&!e.shiftKey&&/^(Digit|Numpad)\d$/.test(e.code)&&v.pick&&v.pick.fs[e.code.slice(-1)-1]){e.preventDefault();e.stopPropagation();if(e.repeat)return;const n=+e.code.slice(-1);ta.blur();setTimeout(()=>{ta.value='';ta.focus();choose(v,n)},60);return}
-    if(e.isComposing||e.keyCode==229)return;if(sugKey(e))return;if(e.key=='Tab'&&!e.shiftKey&&!e.ctrlKey&&!e.altKey&&takeIdea(v)){e.preventDefault();return}if(e.key=='Escape'){e.preventDefault();e.stopPropagation();mode(false);return}
+    if(e.isComposing||e.keyCode==229)return;if(sugKey(e))return;
+    // 1行目で ↑ を押したら（カーソルがもう上へ動けなければ）、会話を読みに上がる。書きかけは残る
+    if(e.key=='ArrowUp'&&!e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey){const p=ta.selectionStart;if(p==ta.selectionEnd)setTimeout(()=>{const q=ta.selectionStart;if(document.activeElement==ta&&(q==p||!q&&!ta.value.slice(0,p).includes('\n'))&&!mic){ta.setSelectionRange(p,p);ta.blur();readOn()}});return}if(e.key=='Tab'&&!e.shiftKey&&!e.ctrlKey&&!e.altKey&&takeIdea(v)){e.preventDefault();return}if(e.key=='Escape'){e.preventDefault();e.stopPropagation();mode(false);return}
     if(v.a.ask&&!ta.value&&!e.altKey&&!e.ctrlKey&&/^[0-9]$/.test(e.key)&&choose(v,+e.key)){e.preventDefault();return}
     if(e.key=='Enter'&&!e.shiftKey){e.preventDefault();submit(v)}};
-  ta.onpaste=e=>{for(const f of e.clipboardData.files)if(/^image\/(png|jpeg|gif|webp)$/.test(f.type)){e.preventDefault();const r=new FileReader;r.onload=()=>{v.imgs.push({type:f.type,data:r.result.split(',')[1]});pics.textContent=`画像 ${v.imgs.length}枚を一緒に送ります`};r.readAsDataURL(f)}};
-  paint(v);ask(v);return v}
-function stick(v,f){const b=v.log.scrollHeight-v.log.scrollTop-v.log.clientHeight<60;f();if(b)v.log.scrollTop=1e9}
-function line(v,e){stick(v,()=>{if(e.who=='claude'&&v.live){v.live.remove();v.live=null;v.lt=''}const d=el('div',e.who);if(e.who=='claude')d.innerHTML=md(e.text);else d.textContent=e.text;v.log.append(d)})}
-function live(v,t){stick(v,()=>{if(!v.live){v.live=el('div','claude');v.lt='';v.log.append(v.live)}v.lt+=t;v.live.innerHTML=md(v.lt)})}
-function paint(v){const s=v.a.status;v.c.className='col '+(mic&&mic.v==v?'mic ':'')+s+(v.unseen?' unseen':'')+(v==cur?' now':'')+(panes.includes(v)?' pane':'');v.nm.textContent=pname(v.a)+'：'+title(v);tree();v.st.textContent=label(v);info(v);works(v);
+  ta.onpaste=e=>{for(const f of e.clipboardData.files)if(/^image\/(png|jpeg|gif|webp)$/.test(f.type)){e.preventDefault();const r=new FileReader;r.onload=()=>{v.imgs.push({type:f.type,data:r.result.split(',')[1]});extras(v)};r.readAsDataURL(f)}};
+  if(a.title&&!a.session&&!a.log.length)ta.value=a.title; // ボードに書いた「これから」は、開いて Enter で始まる
+  paint(v);ask(v);webBack(v);return v}
+function stick(v,f){const b=v.log.scrollHeight-v.log.scrollTop-v.log.clientHeight<60;f();if(rd&&rd.v==v)reread(v);else if(b)v.log.scrollTop=1e9}
+function line(v,e){stick(v,()=>{if(e.who=='claude'&&v.live){v.live.remove();v.live=null;v.lt=''}const d=el('div',e.who);if(e.who=='claude')d.innerHTML=md(e.text);else d.textContent=e.text;d.raw=e.text;v.log.append(d)})}
+// 返事は数文字ずつ何度も届く。そのたびに全文を組み立て直すと重いので、画面が描かれるたびに1回だけにする
+function live(v,t){if(!v.live){v.live=el('div','claude');v.lt='';v.log.append(v.live)}v.lt+=t;if(v.lw)return;v.lw=true;
+  requestAnimationFrame(()=>{v.lw=false;if(v.live)stick(v,()=>{v.live.innerHTML=md(v.lt)})})}
+function paint(v){const s=v.a.status;v.c.className='col '+(hear(v)?'mic ':'')+s+(v.unseen?' unseen':'')+(v==cur?' now':'')+(panes.includes(v)?' pane':'');v.nm.replaceChildren(el('small','',pname(v.a)),title(v));treeSoon();stat(v);info(v);works(v);
   v.stop.hidden=s!='run'&&s!='ask';hint(v);
   const n=[...A.values()].filter(w=>w.a.status=='ask'||w.a.status=='wait'||w.unseen).length;document.title=(n?`(${n}) `:'')+'via';
-  const o=[...A.values()].filter(w=>!panes.includes(w)),need=w=>w.a.status=='ask'||w.a.status=='wait'||w.unseen&&w.a.status=='fail',k=o.filter(need).length,d=o.filter(w=>w.unseen&&!need(w)).length;
-  document.querySelectorAll('.list').forEach(b=>{b.textContent='一覧'+(k?`　判断待ち ${k}`:'')+(d?`　完了 ${d}`:'');b.classList.toggle('wait',k>0)})}
+}
+// 一覧を隠しているときのボタンに、待っている会話の数を出す
+function marks(){const o=[...A.values()].filter(w=>!panes.includes(w)),need=w=>w.a.status=='ask'||w.a.status=='wait'||w.unseen&&w.a.status=='fail',k=o.filter(need).length,d=o.filter(w=>w.unseen&&!need(w)).length;
+  document.querySelectorAll('.list').forEach(b=>{b.replaceChildren(ico('menu'),...(k?[ico('ask'),k]:[]),...(d?[ico('done'),d]:[]));b.title='一覧を出す（b）'+(k?`　判断待ち ${k}`:'')+(d?`　完了 ${d}`:'');b.setAttribute('aria-label',b.title);b.classList.toggle('wait',k>0)})}
 // 一覧を出す・隠す。隠していても Ctrl+K の間だけは出る（peek）
 function side(on){document.body.classList.remove('peek');document.body.classList.toggle('wide',!on);localStorage.wide=on?'':'1'}
 if(localStorage.wide)document.body.classList.add('wide');
 // 入力欄の上に、今動いているもの（スキル・手分け・裏のコマンド）を出す。何もなければ、使ったスキルだけ薄く出す
 function works(v){const w=v.a.work||[],u=v.a.used||[];v.wk.replaceChildren(...w.map(x=>{const r=el('div','live');r.append(el('b','',x.kind),el('span','',x.name),el('small','',[x.now,x.since?ago(x.since):''].filter(Boolean).join('・')));return r}));
-  if(!w.length&&u.length)v.wk.append(el('div','','使ったスキル：'+u.join('、')))}
+  if(!w.length&&u.length){const r=el('div','',u.join(' '));r.title='使ったスキル';v.wk.append(r)}}
 // モデル名と、会話の記憶をどれだけ使ったか
 const mname=m=>{const x=(m||'').match(/^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-|\[|$)/);return x?x[1][0].toUpperCase()+x[1].slice(1)+' '+x[2]+(x[3]?'.'+x[3]:''):m||''};
-function info(v){const fresh=!v.a.session,c=v.a.context??(fresh?plan.context:null),m=v.a.model||(fresh?plan.model:'');v.inf.textContent=[mname(m)||'モデルは次の返事で出ます',`コンテキスト ${c!=null?c+'%':'—'}`].join('・')}
+function info(v){const fresh=!v.a.session,c=v.a.context??(fresh?plan.context:null),m=v.a.model||(fresh?plan.model:'');v.inf.textContent=[mname(m),c!=null?c+'%':''].filter(Boolean).join(' ');v.inf.title=[mname(m)||'モデルは次の返事で出ます',`コンテキスト ${c!=null?c+'%':'—'}`].join('・')}
 // 契約プランと、使える量をどれだけ使ったか
 let plan={};
-function showPlan(){A.forEach(info);const p=$('#plan'),n=Date.now()/1000;p.replaceChildren();if(!plan.name)return;p.append(el('b','',plan.name));
-  for(const[k,w]of[['five_hour','5時間の枠'],['seven_day','1週間の枠']]){const l=(plan.limits||{})[k];if(!l||l.reset&&l.reset<n)continue;
+function showPlan(){A.forEach(info);const p=$('#plan'),n=Date.now()/1000;p.replaceChildren();if(!plan.name)return;p.title=plan.name;
+  for(const[k,w]of[['five_hour','5時間'],['seven_day','1週間']]){const l=(plan.limits||{})[k];if(!l||l.reset&&l.reset<n)continue;
     const d=el('div','',`${w} ${l.used}%`);if(l.used>=80)d.className='full';
-    if(l.reset)d.append(el('span','',new Date(l.reset*1000).toLocaleString('ja-JP',k=='five_hour'?{hour:'numeric',minute:'2-digit'}:{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})+'に戻る'));p.append(d)}}
+    if(l.reset){const s=new Date(l.reset*1000).toLocaleString('ja-JP',k=='five_hour'?{hour:'numeric',minute:'2-digit'}:{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})+'に戻る';d.title=`${w}の枠 ${l.used}%・${s}`;if(l.used>=80)d.append(' '+s)}p.append(d)}}
 // 会話の題名は最初の指示。一覧はプロジェクトごとで、順番は勝手に変えない
 let cur=null;
-const proj=a=>a.project,pname=a=>proj(a)||'なんでも';
+const proj=a=>a.project,pname=a=>proj(a)||'home';
 const title=v=>{if(v.a.title)return v.a.title;const m=v.a.log.find(e=>e.who=='me');return m?m.text.split('\n')[0].slice(0,60):'新しい会話'};
 const groups=()=>{const g=new Map;for(const v of A.values()){const k=v.a.folder;g.has(k)?g.get(k).push(v):g.set(k,[v])}return[...g.values()]};
 const seen=()=>groups().flat();
@@ -151,42 +230,53 @@ const mode=on=>{if(!cur)return;if(on)cur.ta.focus();else document.activeElement.
 // 次に言いそうなことがあれば、薄く出して Tab で入れる
 const idea=v=>v.a.suggest&&ended(v.a.status)&&!v.ta.value?v.a.suggest:'';
 function takeIdea(v){const t=idea(v);if(!t)return false;open_(v,true);v.ta.value=t;v.ta.setSelectionRange(t.length,t.length);return true}
-const hint=v=>{const s=v.a.status;v.ta.placeholder=!(mic&&mic.v==v)&&idea(v)?idea(v)+'　← Tab で入れる':mic&&mic.v==v?(mic.work?'文字にしています…':'聞いています…　話し終わったら　Enter で送る　f で止めて確かめる'):document.activeElement==v.ta?(s=='ask'?'番号か、文章で答えて Enter':s=='run'?'追加の指示を書いて Enter':'指示を書いて Enter　　/ 命令　@ ファイル　jk で移動に戻る'):(s=='ask'?'番号で答える　':'')+(panes.length>1?'h l 枠を移る　q 枠を消す　':'')+'f 声　i 手で入力　n 新しい会話　p 以前の会話　a 待っている会話へ　? 一覧'};
+const hear=v=>!!mic&&mic.v==v&&!mic.note; // 会話の入力欄に向けて話しているか（コメントに話しているときは違う）
+const hint=v=>{const s=v.a.status;v.ta.placeholder=rd&&rd.v==v?'読んでいます　hjkl 動く　K J 前・次のやりとり　/ 探す　v 選ぶ　a まるごと選ぶ　y コピー　Esc 戻る':!hear(v)&&idea(v)?idea(v)+'　← Tab で入れる':hear(v)?(mic.work?'文字にしています…':'聞いています…　話し終わったら　Enter で送る　f で止めて確かめる'):document.activeElement==v.ta?(s=='ask'?'番号か、文章で答えて Enter':s=='run'?'追加の指示を書いて Enter':'指示を書いて Enter　　/ 命令　@ ファイル　rr 会話を読む　jk で移動に戻る'):v.web&&v.web.in?(v.web.hint?'札の文字を打つ　Esc やめる':`サイトの中　j k d u 動く　f 札で${v.web.on?'コメント':'押す'}　H L 前・次のページ　E ${v.web.on?'ふつうに使う':'コメントを付ける'}　h 会話に戻る`):(s=='ask'?'番号で答える　':'')+(panes.length>1?'h l 枠を移る　HJKL 大きさ　w 枠を消す　':'')+(v.web?(v.web.on?'クリックでコメント　E ふつうに使う':'E コメントを付ける')+'　l サイトへ　e しまう　f 声　i 手で入力　? 一覧':'f 声　i 手で入力　r 読む・コピー　e サイトを見て直す　n 新しい会話　p 以前の会話　a 待っている会話へ　? 一覧')};
 // 画面の分割。panes は枠に出ている会話。cur はそのうち、今キーが効いている枠
-// lay は分け方の木。0 が枠1つ、{d,k} が分けた所（d は v=左右、h=上下）。左上から数えた枠の順が panes の順と同じ
+// lay は分け方の木。0 が枠1つ、{d,k,w} が分けた所（d は v=左右、h=上下。w は大きさの割合で、< > で変えるまでは無くて、みな同じ）。左上から数えた枠の順が panes の順と同じ
 let panes=[],lay=0;try{lay=JSON.parse(localStorage.lay||'0')}catch(e){}
 const leaves=t=>t&&t.k?t.k.reduce((n,x)=>n+leaves(x),0):1;
-function layAdd(t,i,d){if(!t)return{d,k:[0,0]};const k=[];for(const x of t.k){const n=leaves(x);if(i<0||i>=n)k.push(x);else if(!x&&t.d==d)k.push(0,0);else k.push(layAdd(x,i,d));i-=n}return{d:t.d,k}}
-function layCut(t,i){const k=[];for(const x of t.k){const n=leaves(x);if(i<0||i>=n)k.push(x);else if(x)k.push(layCut(x,i));i-=n}return k.length>1?{d:t.d,k}:k[0]}
-function place(t,y,x,h,w,out){if(!t)out.push(`${y}/${x}/span ${h}/span ${w}`);else t.k.forEach((c,i)=>{const n=t.k.length;t.d=='v'?place(c,y,x+i*w/n,h,w/n,out):place(c,y+i*h/n,x,h/n,w,out)});return out}
+const wide_=t=>{const w=t.w||t.k.map(()=>1),n=w.reduce((a,b)=>a+b);return w.map(x=>x/n)};
+function layAdd(t,i,d){if(!t)return{d,k:[0,0]};const k=[],w=[],z=wide_(t);t.k.forEach((x,j)=>{const n=leaves(x);if(i<0||i>=n){k.push(x);w.push(z[j])}else if(!x&&t.d==d){k.push(0,0);w.push(z[j]/2,z[j]/2)}else{k.push(layAdd(x,i,d));w.push(z[j])}i-=n});return t.w?{d:t.d,k,w}:{d:t.d,k}}
+function layCut(t,i){const k=[],w=[],z=wide_(t);t.k.forEach((x,j)=>{const n=leaves(x);if(i<0||i>=n){k.push(x);w.push(z[j])}else if(x){k.push(layCut(x,i));w.push(z[j])}i-=n});return k.length<2?k[0]:t.w?{d:t.d,k,w}:{d:t.d,k}}
+function place(t,y,x,h,w,out){if(!t)out.push([y,x,h,w]);else{let at=0;const z=wide_(t);t.k.forEach((c,i)=>{t.d=='v'?place(c,y,x+at*w,h,z[i]*w,out):place(c,y+at*h,x,z[i]*h,w,out);at+=z[i]})}return out}
+// 枠の大きさ。< > は今の枠を狭める・広げる（左右に並ぶ相手がいれば幅、いなければ高さ）。
+// H J K L は境目をその向きへ動かす（d は v=左右、h=上下）。動くのは今の枠の右・下の境目で、端の枠なら左・上の境目。隣の枠と分け合う
+function size(n,d){if(cur&&cur.web&&d!='h'){webW=Math.min(.8,Math.max(.2,webW-n*.04));localStorage.webw=webW;cols();return}if(panes.length<2)return;let t=lay,i=panes.indexOf(cur);const at={};while(t){let j=0;while(i>=leaves(t.k[j]))i-=leaves(t.k[j++]);at[t.d]=[t,j];t=t.k[j]}
+  const e=d||(at.v?'v':'h');if(!at[e])return;const[p,j]=at[e],w=wide_(p),last=j+1==w.length,o=last?j-1:j+1,both=w[j]+w[o],b=cur.c.getBoundingClientRect(),low=Math.min(e=='v'?w[j]*200/b.width:w[j]*190/b.height,both/2);
+  w[j]=Math.min(Math.max(w[j]+(d&&last?-n:n)*.04,low),both-low);w[o]=both-w[j];p.w=w;cols()}
 function unpane(i){panes.splice(i,1);if(lay)lay=layCut(lay,i)}
-const cols=()=>{if(panes.length<2)lay=0;else if(leaves(lay)!=panes.length)lay={d:'v',k:panes.map(()=>0)};localStorage.lay=JSON.stringify(lay);const at=place(lay,1,1,12,12,[]);document.body.classList.toggle('split',panes.length>1);
-  A.forEach(v=>{const i=panes.indexOf(v);v.c.style.gridArea=i<0?'':at[i];v.sp.textContent=panes.length>1?'枠を消す':'分割';paint(v)});localStorage.panes=JSON.stringify(panes.map(v=>v.a.id))};
-function open_(v,on=ins()){document.body.classList.remove('peek');const old=cur;
+const cols=()=>{if(panes.length<2)lay=0;else if(leaves(lay)!=panes.length)lay={d:'v',k:panes.map(()=>0)};localStorage.lay=JSON.stringify(lay);const at=place(lay,0,0,1,1,[]),pc=(a,b)=>`calc(${b*100}% - ${a+b<.999?1:0}px)`;document.body.classList.toggle('split',panes.length>1);
+  A.forEach(v=>{const i=panes.indexOf(v);if(i>=0){const[y,x,h,w]=at[i];Object.assign(v.c.style,{top:y*100+'%',left:x*100+'%',height:pc(y,h),width:pc(x,w)})}webPlace(v,i>=0&&at[i],pc);paint(v)});localStorage.panes=JSON.stringify(panes.map(v=>v.a.id))};
+function open_(v,on=ins()){if(bd&&!hold)boardOff();if(bd)on=false;document.body.classList.remove('peek');const old=cur;
   if(!panes.includes(v)){const i=panes.indexOf(old);if(i<0)panes=[v];else panes[i]=v;v.fresh=true}
-  cur=v;v.unseen=false;cols();if(v.fresh){v.fresh=false;v.log.scrollTop=1e9}mode(on);const r=$('.row.now');if(r)r.scrollIntoView({block:'nearest'});view()}
-function split(d){if(!cur)return;if(panes.length>=3){tell('分割は3つまでです');return}
+  if(nb&&nb.v!=v)noteEnd();if(old&&old!=v)siteIn(old,false);cur=v;v.unseen=false;cols();if(v.fresh){v.fresh=false;v.log.scrollTop=1e9}mode(on);tree();const r=$('.row.now');if(r)r.scrollIntoView({block:'nearest'});view()}
+function split(d){if(!cur)return;if(panes.length>=4){tell('分割は4つまでです');return}
   const r=seen(),i=r.indexOf(cur),o=[...r.slice(i+1),...r.slice(0,i)].filter(v=>!panes.includes(v)),v=o.find(v=>v.a.status=='ask'||v.a.status=='wait')||o.find(v=>v.unseen)||o[0];
   if(!v){make(proj(cur.a),null,d);return}beside(v,d)}
 function beside(v,d){const i=panes.indexOf(cur);lay=layAdd(lay,i,d);panes.splice(i+1,0,v);v.fresh=true;open_(v,false)}
 function unsplit(v=cur){if(panes.length<2)return;const i=panes.indexOf(v);unpane(i);open_(cur==v?panes[Math.max(i-1,0)]:cur,false)}
-const pane=n=>{if(panes.length>1)open_(panes[(panes.indexOf(cur)+n+panes.length)%panes.length],false)};
+const pane=n=>{if(n>0&&cur&&cur.web&&!cur.web.in){siteIn(cur,true);return}if(panes.length>1)open_(panes[(panes.indexOf(cur)+n+panes.length)%panes.length],false)};
 // 目の前に出ている会話を受付に伝える（その会話の通知は出さない）
-const view=()=>post('/view',{ids:document.hasFocus()?panes.map(v=>v.a.id):[]}).catch(()=>{});
-addEventListener('blur',view);addEventListener('focus',()=>{view();panes.forEach(v=>{if(v.unseen){v.unseen=false;paint(v)}})});
+const view=()=>post('/view',{ids:document.hasFocus()&&!bd?panes.map(v=>v.a.id):[]}).catch(()=>{});
+addEventListener('blur',view);addEventListener('focus',()=>{view();if(!bd)panes.forEach(v=>{if(v.unseen){v.unseen=false;paint(v)}})});
 // 検索: プロジェクト名・題名・会話の中身。判断待ち→作業中→そのほかの順
 function hits(){const ws=$('#find').value.normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean);if(!ws.length)return null;
   const rank=v=>v.a.status=='ask'||v.a.status=='wait'?0:v.a.status=='run'?1:v.unseen?2:3;
-  return seen().filter(v=>{const t=[pname(v.a),label(v),...v.a.log.map(e=>e.text)].join('\n').normalize('NFKC').toLowerCase();return ws.every(w=>t.includes(w))}).sort((a,b)=>rank(a)-rank(b))}
+  return seen().filter(v=>{const t=[pname(v.a),title(v),label(v),...v.a.log.map(e=>e.text)].join('\n').normalize('NFKC').toLowerCase();return ws.every(w=>t.includes(w))}).sort((a,b)=>rank(a)-rank(b))}
 // 状態の言葉。全部の会話にいつも出す
 const ago=t=>{const m=Math.floor((Date.now()/1000-t)/60);return m<1?'':m<60?m+'分':m<1440?Math.floor(m/60)+'時間':Math.floor(m/1440)+'日'};
 const ended=s=>['done','wait','fail','stop'].includes(s);
 const label=v=>{const a=v.a,t=ago(a.since),on=t&&'・'+t,past=t?`・${t}前`:'・たった今';
   return{ask:'判断待ち'+on,wait:'判断待ち'+on,fail:'判断待ち・途中で止まりました'+past,run:`作業中${on}・${a.doing||'考えています'}`,done:(v.unseen?'完了・まだ見ていない':'完了')+past,stop:'完了・止めた'+past,idle:'まだ始めていません'}[a.status]};
-function tree(){const t=$('#tree'),h=hits(),y=t.scrollTop,o=[];
-  const row=(v,sub)=>{const b=el('button','row '+v.a.status+(v.unseen?' unseen':'')+(v==cur?' now':panes.includes(v)?' shown':''));b.append(el('div','',title(v)));if(sub)b.append(el('small','',sub));b.onclick=()=>{$('#find').value='';open_(v,false)};o.push(b)};
-  if(h){h.forEach(v=>row(v,[pname(v.a),label(v)].filter(Boolean).join('　')));if(!h.length)o.push(el('p','','見つかりません'))}
-  else for(const g of groups()){const q=el('h2'),b=el('button','','新しい会話');const c=el('button','','前の会話');c.onclick=()=>openPast(proj(g[0].a));q.append(el('span','',pname(g[0].a)),c,b);b.onclick=()=>make(proj(g[0].a));o.push(q);g.forEach(v=>row(v,label(v)))}
+// 上の帯は、アイコンと、今していること・時間だけ
+function stat(v){const a=v.a,t=ago(a.since);v.ic.replaceChildren(mark_(v));v.ic.title=label(v);v.st.textContent=[a.status=='run'?a.doing||'':a.status=='fail'?'途中で止まりました':'',t].filter(Boolean).join(' ');v.st.title=label(v)}
+// 一覧の作り直しも、続けて何度頼まれても、画面が描かれるたびに1回だけ
+let treeAt=0;const treeSoon=()=>{treeAt=treeAt||requestAnimationFrame(tree)};
+function tree(){cancelAnimationFrame(treeAt);treeAt=0;marks();boardSoon();const t=$('#tree'),h=hits(),y=t.scrollTop,o=[];
+  const row=(v,sub)=>{const b=el('button','row '+v.a.status+(v.unseen?' unseen':'')+(v==cur?' now':panes.includes(v)?' shown':''));b.append(mark_(v),el('div','',title(v)),el('small','',[sub,ago(v.a.since)].filter(Boolean).join(' ')));b.title=title(v)+'\n'+label(v);b.setAttribute('aria-label',title(v)+'、'+label(v));b.onclick=()=>{$('#find').value='';open_(v,false)};o.push(b)};
+  if(h){h.forEach(v=>row(v,pname(v.a)));if(!h.length)o.push(el('p','','見つかりません'))}
+  else for(const g of groups()){const q=el('h2'),b=el('button','','新しい会話');const c=el('button','','前の会話');c.onclick=()=>openPast(proj(g[0].a));q.append(el('span','',pname(g[0].a)),c,b);b.onclick=()=>make(proj(g[0].a));o.push(q);g.forEach(v=>row(v))}
   t.replaceChildren(...o);t.scrollTop=y}
 
 // 文章で聞かれたときの選択肢。返事の中の「1. 2. 3.」か、はい・いいえで答えられる質問なら はい/いいえ
@@ -211,36 +301,99 @@ function ask(v,i=0,ans={}){const k=v.a.ask;v.q.replaceChildren();v.q.className='
 function choose(v,n){const f=v.pick&&v.pick.fs[n-1];if(!f)return false;f();return true}
 async function reply(v,k,b){v.pick=null;try{await post('/answer',{id:v.a.id,ask:k.id,...b});mode(false);next(v)}catch(e){tell(e.message);ask(v)}}
 async function say(v,text){v.pick=null;try{await post('/send',{id:v.a.id,text,images:[]});v.log.scrollTop=1e9;mode(false);next(v)}catch(e){tell(e.message);ask(v)}}
-async function submit(v){sugN++;sugOff();const t=v.ta.value.trim();if(!t&&v.pick&&v.pick.done){v.pick.done();return}if(!t&&!v.imgs.length)return;
+async function submit(v){sugN++;sugOff();const t=v.ta.value.trim();if(!t&&v.pick&&v.pick.done){v.pick.done();return}if(!t&&!v.imgs.length&&!v.notes.length)return;
   if(v.a.ask){if(!v.pick)return;v.ta.value='';if(/^[1-9１-９]$/.test(t)&&choose(v,+t.normalize('NFKC')))return;v.pick.text(t);return}
-  const im=v.imgs;v.ta.value='';v.imgs=[];v.pics.textContent='';
-  try{await post('/send',{id:v.a.id,text:t,images:im});v.log.scrollTop=1e9;mode(false);next(v)}catch(e){v.ta.value=t;v.imgs=im;tell(e.message)}}
+  const im=v.imgs,ns=v.notes,text=[t,noteText(v,ns)].filter(Boolean).join('\n\n');v.ta.value='';v.imgs=[];v.notes=[];extras(v);
+  try{await post('/send',{id:v.a.id,text,images:im});v.log.scrollTop=1e9;mode(false);next(v)}catch(e){v.ta.value=t;v.imgs=im;v.notes=[...ns,...v.notes];extras(v);tell(e.message)}}
 // 次に待っている人へ。質問が先、終わった人はその次
 function next(from){if(sd||document.activeElement==$('#find')||$('#new').classList.contains('on')||from&&from!=cur)return;
   const r=seen(),i=r.indexOf(from),o=[...r.slice(i+1),...r.slice(0,i+1)].filter(w=>w!=from);const w=o.find(w=>w.a.status=='ask')||o.find(w=>w.a.status=='wait')||o.find(w=>w.unseen)||from||r[0];if(w)open_(w)}
 function head(a){const v=A.get(a.id);if(!v)return;const old=v.a,was=old.status;v.a={...old,...a};
-  if(was!=a.status&&(a.status=='ask'||ended(a.status))){const here=document.hasFocus()&&panes.includes(v);if(ended(a.status))v.unseen=!here;}
+  if(was!=a.status&&(a.status=='ask'||ended(a.status))){const here=document.hasFocus()&&!bd&&panes.includes(v);if(ended(a.status))v.unseen=!here;}
   if(a.status=='run')v.unseen=false;
-  if(a.status!='run'&&a.status!='ask'&&v.live){v.live=null;v.lt=''}
+  if(was=='run'&&ended(a.status)&&v.web&&!v.web.top)webSay(v,{via:'reload'});
+  if(a.status!='run'&&a.status!='ask'&&v.live){v.live.innerHTML=md(v.lt);v.live=null;v.lt=''}
   if((old.ask||{}).id!=(a.ask||{}).id||was!=a.status)ask(v);paint(v)}
 
 // 窓は2段: プロジェクトを選ぶ → 新しい会話か、前の会話を選ぶ
 let pick=null,past=[];
 function show(ph){$('#new').classList.add('on');$('#nq').value='';$('#nq').placeholder=ph;$('#list').replaceChildren();$('#nq').focus()}
 const get=async p=>{const r=await fetch(p,{headers:{'X-Token':T}}),j=await r.json();if(!r.ok)throw Error(j.error);return j};
-async function openNew(){pick=null;show('どのプロジェクト？');folders=await get('/folders');fill()}
-async function openPast(f){pick=f;past=[];show((f||'なんでも')+'：会話を選ぶ');$('#list').append(el('p','','前の会話を読んでいます…'));
+async function openNew(){pages=null;pick=null;show('どのプロジェクト？');folders=await get('/folders');fill()}
+async function openPast(f){pages=null;pick=f;past=[];show((f||'home')+'：会話を選ぶ');$('#list').append(el('p','','前の会話を読んでいます…'));
   try{past=await get('/past?folder='+encodeURIComponent(f))}catch(e){tell(e.message);return}if(pick===f)fill()}
 function fill(){const s=$('#nq').value.trim(),has=t=>t.normalize('NFKC').toLowerCase().includes(s.normalize('NFKC').toLowerCase());$('#list').replaceChildren();
   const add=(t,f,sub)=>{const b=el('button','',t);if(sub)b.append(el('small','',sub));b.onclick=f;$('#list').append(b)};
+  if(pages){const u=s.normalize('NFKC').match(/^(?:http:\/\/)?(?:(localhost|127\.0\.0\.1)(?::(\d+))?|:?(\d{2,5}))(\/\S*)?$/),v=pages.v,go=async t=>{$('#new').classList.remove('on');await webOpen(v,t);if(cur==v)siteIn(v,true)};
+    if(u){const t=`http://${u[1]||'localhost'}${u[2]||u[3]?':'+(u[2]||u[3]):''}${u[4]||'/'}`;add(t+' を開く',()=>go(t))}
+    pages.list.filter(p=>has(p.name)).slice(0,60).forEach(p=>add(p.name,()=>go(p.target),new Date(p.time*1000).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})));
+    if(!$('#list').firstChild)$('#list').append(el('p','','HTMLのページが見つかりません。動かしているサイトは localhost:5173 のように打つと開けます'));return}
   if(pick!=null){if(!s)add('新しい会話',()=>make(pick));past.filter(p=>has(p.title)).forEach(p=>add(p.title,()=>make(pick,p.session),new Date(p.time*1000).toLocaleDateString('ja-JP',{month:'long',day:'numeric'})));return}
-  if(!s)add('なんでも（フォルダを決めない）',()=>openPast(''));folders.filter(has).forEach(f=>add(f,()=>openPast(f)));if(s&&!folders.includes(s))add(`「${s}」を新しく作る`,()=>make(s))}
+  if(!s)add('home（フォルダを決めない）',()=>openPast(''));folders.filter(has).forEach(f=>add(f,()=>openPast(f)));if(s&&!folders.includes(s))add(`「${s}」を新しく作る`,()=>make(s))}
 async function make(f,session,side){try{const{id}=await post('/new',{folder:f,session});$('#new').classList.remove('on');$('#find').value='';const w=()=>A.has(id)?side?beside(A.get(id),side):open_(A.get(id),false):setTimeout(w,30);w()}catch(e){tell(e.message)}}
 $('#nq').oninput=fill;$('#nq').onkeydown=e=>{if(e.isComposing||e.keyCode==229)return;if(e.key=='Enter'&&$('#list').firstChild){e.preventDefault();$('#list').firstChild.click()}};
 $('#new').onclick=e=>{if(e.target.id=='new'&&A.size)$('#new').classList.remove('on')};
 // 日本語入力がオンのままでも、押したキーの文字が分かるようにする
-const letter=e=>/^(Process|Unidentified)$/.test(e.key)||e.keyCode==229?(/^Key/.test(e.code)?(e.shiftKey?e.code[3]:e.code[3].toLowerCase()):/^(Digit|Numpad)\d$/.test(e.code)?e.code.slice(-1):e.code=='Slash'?(e.shiftKey?'?':'/'):''):e.key.length==1?e.key.normalize('NFKC'):e.key;
+const letter=e=>/^(Process|Unidentified)$/.test(e.key)||e.keyCode==229?(/^Key/.test(e.code)?(e.shiftKey?e.code[3]:e.code[3].toLowerCase()):/^(Digit|Numpad)\d$/.test(e.code)?e.code.slice(-1):e.code=='Slash'?(e.shiftKey?'?':'/'):e.code=='Comma'?(e.shiftKey?'<':','):e.code=='Period'?(e.shiftKey?'>':'.'):''):e.key.length==1?e.key.normalize('NFKC'):e.key;
 const step=n=>{const r=seen().filter(v=>v==cur||!panes.includes(v));if(r.length)open_(r[(r.indexOf(cur)+n+r.length)%r.length],false)};
+// 読む（r）: 会話の文の中を、Vimのようにカーソルで動き、選んで、写す
+// 画面の文字を1本の長い文 T にして、その何文字目か（p）で場所を表す。rd.a は選び始めた場所、rd.m は v（文字ごと）か V（行ごと）
+let rd=null;const words=new Intl.Segmenter('ja',{granularity:'word'});
+function scan(r){let t='';const S=[],add=x=>t+=x,br=()=>{if(t&&!t.endsWith('\n'))add('\n')};
+  const walk=n=>{for(const c of n.childNodes){if(c.nodeType==3){if(c.data.trim()||n.closest('pre,.me')){S.push({at:t.length,n:c});add(c.data)}continue}
+    if(c.tagName=='BR'){add('\n');continue}const b=/^(DIV|P|LI|H4|PRE|UL|OL)$/.test(c.tagName);if(b)br();if(c.tagName=='LI')add(n.tagName=='OL'?(n.start||1)+[...n.children].indexOf(c)+'. ':'・');walk(c);if(b)br()}};
+  walk(r.v.log);r.S=S;r.T=t}
+function spot(i){const S=rd.S;let a=0,b=S.length-1;while(a<b){const m=(a+b+1)>>1;S[m].at<=i?a=m:b=m-1}const s=S[a];return s&&i>=s.at&&i<s.at+s.n.length?[s.n,i-s.at]:null}
+function span(a,b){const r=new Range;while(a<b&&!spot(a))a++;while(b>a&&!spot(b))b--;const x=spot(a),y=spot(b);if(!x||!y)return null;const h=/[\ud800-\udbff]/.test(y[0].data[y[1]]);r.setStart(...x);r.setEnd(y[0],Math.min(y[1]+(h?2:1),y[0].length));return r}
+// その文字が画面のどこにあるか。改行や、絵文字の後ろ半分のように見えないものは null
+function box(i){if(i<0||i>=rd.T.length||/[\n\udc00-\udfff]/.test(rd.T[i]))return null;const r=span(i,i),q=r&&[...r.getClientRects()].find(q=>q.width>0);return q||null}
+const near=(i,d)=>{for(let j=i;j>=0&&j<rd.T.length;j+=d)if(box(j))return j;for(let j=i;j>=0&&j<rd.T.length;j-=d)if(box(j))return j;return 0};
+const lineA=i=>rd.T.lastIndexOf('\n',i-1)+1,lineB=i=>{const e=rd.T.indexOf('\n',i);return e<0?rd.T.length:e};
+const same=(a,b)=>a.top<b.bottom-3&&a.bottom>b.top+3;
+// 画面で見えている1行ぶん上下へ。横の位置はなるべく保つ
+function row(p,d){const o=box(p);if(!o)return p;let i=p+d,q;for(;;i+=d){if(i<0||i>=rd.T.length)return p;q=box(i);if(q&&!same(q,o))break}
+  if(rd.x==null)rd.x=o.left;let best=i,far=1e9;for(const l=q;i>=0&&i<rd.T.length;i+=d){if(rd.T[i]=='\n')break;q=box(i);if(!q)continue;if(!same(q,l))break;const f=Math.abs(q.left-rd.x);if(f<far){far=f;best=i}}return best}
+function word(p,k){const T=rd.T,L=(a,b)=>[...words.segment(T.slice(a,b))].filter(s=>s.segment.trim()).map(s=>({s:a+s.index,e:a+s.index+s.segment.length-1}));let a=lineA(p),b=lineB(p);
+  for(;;){const w=L(a,b);let g=k=='b'?w.filter(x=>x.s<p).at(-1)?.s:k=='w'?w.find(x=>x.s>p)?.s:w.find(x=>x.e>p)?.e;if(g!=null)return g;if(k=='b'){if(!a)return 0;b=a-1;a=lineA(b)}else{if(b>=T.length)return p;a=b+1;b=lineB(a)}}}
+function part(p,d){const L=[...rd.v.log.children],s=spot(p);let i=L.findIndex(x=>s&&x.contains(s[0]));const at=x=>rd.S.find(s=>x&&x.contains(s.n))?.at;const a=at(L[i]);if(d<0&&p>near(a,1))return a;const b=at(L[i+d]);return b==null?d<0?a:rd.T.length-1:b}
+function ends(){let a=Math.min(rd.a,rd.p),b=Math.max(rd.a,rd.p);return rd.m=='V'?[lineA(a),lineB(b)-1]:[a,b]}
+function draw(go){const H=CSS.highlights;if(!rd)return;if(rd.p>=rd.T.length||!box(rd.p))rd.p=near(Math.min(rd.p,rd.T.length-1),-1);
+  const c=span(rd.p,rd.p);if(!c)return;const h=new Highlight(c);h.priority=2;H.set('cur',h);const s=rd.m&&span(...ends());if(s)H.set('sel',new Highlight(s));else H.delete('sel');
+  if(go){const g=rd.v.log,b=g.getBoundingClientRect(),q=box(rd.p);if(q){if(q.top<b.top+40)g.scrollTop-=b.top+40-q.top;else if(q.bottom>b.bottom-40)g.scrollTop+=q.bottom-b.bottom+40}}}
+function readOn(){const v=cur;if(!v||!v.log.children.length)return;readOff();rd={v,p:0,a:0,m:'',x:null,n:'',g:'',q:''};scan(rd);if(!rd.S.length){rd=null;return}
+  const b=v.log.getBoundingClientRect(),r=new Range;let s=rd.S.findLast(s=>{r.selectNodeContents(s.n);const q=r.getBoundingClientRect();return q.height&&q.top<b.bottom-20})||rd.S[0];
+  let i=near(s.at+s.n.length-1,-1);while(i>s.at&&(box(i)||b).bottom>b.bottom)i--;rd.p=near(i,-1);const o=box(rd.p);while(rd.p>lineA(rd.p)&&(!box(rd.p-1)||same(box(rd.p-1),o))&&box(rd.p-1))rd.p--;v.c.classList.add('read');draw(true);hint(v)}
+function readOff(){if(!rd)return;const v=rd.v;rd=null;CSS.highlights.delete('cur');CSS.highlights.delete('sel');v.c.classList.remove('read');v.c.querySelector('.seek')?.remove();hint(v)}
+// 返事が書き足されても、同じ場所にいる
+function reread(v){if(rd&&rd.v==v){scan(rd);draw()}}
+function seek(d){const q=rd.q,T=rd.T.toLowerCase();if(!q)return;let i=d>0?T.indexOf(q,rd.p+1):rd.p?T.lastIndexOf(q,rd.p-1):-1;if(i<0)i=d>0?T.indexOf(q):T.lastIndexOf(q);if(i<0){toast(rd.v,'見つかりません');return}rd.p=i;rd.x=null;draw(true)}
+function seekBox(){const v=rd.v,f=el('input','seek');f.placeholder='この会話の中を探す';const end=()=>{f.remove();document.activeElement.blur()};
+  f.onkeydown=e=>{if(e.isComposing||e.keyCode==229)return;e.stopPropagation();if(e.key=='Enter'){e.preventDefault();const q=f.value.toLowerCase();end();if(rd&&q){rd.q=q;seek(1)}}else if(e.key=='Escape'){e.preventDefault();end()}};v.c.append(f);f.focus()}
+function toast(v,t){v.c.querySelector('.copied')?.remove();const m=el('div','copied',t);v.c.append(m);setTimeout(()=>m.remove(),1500)}
+async function put(v,t,msg){try{await navigator.clipboard.writeText(t);toast(v,msg)}catch(e){tell('コピーできませんでした（'+e.name+'）')}}
+function reading(k){if(k=='ArrowDown'&&!rd.m&&row(rd.p,1)==rd.p){readOff();mode(true);return}k={ArrowUp:'k',ArrowDown:'j',ArrowLeft:'h',ArrowRight:'l'}[k]||k;const T=rd.T,n=Math.min(+rd.n||1,500),was=rd.g;if(/^[1-9]$/.test(k)||k=='0'&&rd.n){rd.n+=k;return}rd.n='';rd.g='';
+  const go=(f,keep)=>{for(let i=0;i<n;i++){const q=f(rd.p);if(q==rd.p)break;rd.p=q}if(!keep)rd.x=null;draw(true)};
+  const side_=d=>p=>{for(let i=p+d;i>=0&&i<T.length&&T[i]!='\n';i+=d)if(box(i))return i;return p};
+  if(k=='Escape'||k=='q'){if(rd.m){rd.m='';draw()}else readOff()}
+  else if(k=='j'||k=='k')go(p=>row(p,k=='j'?1:-1),true);
+  else if(k=='h'||k=='l')go(side_(k=='l'?1:-1));
+  else if(/^[wbe]$/.test(k))go(p=>near(word(p,k),k=='b'?-1:1));
+  else if(k=='0'||k=='^')go(p=>near(lineA(p),1));
+  else if(k=='$'){go(p=>near(Math.max(lineB(p)-1,0),-1));rd.x=1e9}
+  else if(k=='G')go(()=>near(T.length-1,-1));
+  else if(k=='g'){if(was=='g')go(()=>near(0,1));else rd.g='g'}
+  else if(k=='d'||k=='u'){const s=k=='d'?1:-1,h=rd.v.log.clientHeight/2;go(p=>{const y=box(p).top;for(let q;Math.abs(box(p).top-y)<h&&(q=row(p,s))!=p;)p=q;return p},true)}
+  else if(k=='J'||k=='}'||k=='K'||k=='{')go(p=>near(part(p,k=='J'||k=='}'?1:-1),1));
+  else if(k=='v'||k=='V'){if(rd.m==k)rd.m='';else{if(!rd.m)rd.a=rd.p;rd.m=k}draw()}
+  else if(k=='o'&&rd.m){[rd.a,rd.p]=[rd.p,rd.a];draw(true)}
+  else if(k=='a'){const s=spot(rd.p),d=[...rd.v.log.children].find(x=>x.contains(s[0])),S=rd.S.filter(s=>d.contains(s.n));rd.m='V';rd.a=S[0].at;rd.p=near(S.at(-1).at+S.at(-1).n.length-1,-1);draw()}
+  else if(k=='y'||k=='Y'){if(!rd.m&&k=='y'&&was!='y'){rd.g='y';return}const a=rd.m?ends():[lineA(rd.p),lineB(rd.p)-1];put(rd.v,T.slice(a[0],a[1]+(/[\ud800-\udbff]/.test(T[a[1]])?2:1)),'コピーしました');if(rd.m){rd.p=near(a[0],1);rd.m=''}draw(true)}
+  else if(k=='>'||k=='<'){for(let i=0;i<n;i++)size(k=='>'?1:-1);rd.x=null;draw(true)}else if(k=='/')seekBox();else if(k=='n'||k=='N')seek(k=='n'?1:-1);
+  else if(k=='i'){readOff();mode(true)}else if(k=='f'){readOff();voice()}else if(k=='?')$('#help').classList.add('on')}
+addEventListener('focusin',e=>{if(rd&&e.target.tagName=='TEXTAREA')readOff()});
+// 読んでいないときの y は、最後の返事をまるごと（マウスでなぞった所があればそこだけ）写す。太字や見出しの記号は外す（``` の中はそのまま）
+const plain=t=>t.split(/(```[\s\S]*?(?:```|$))/).map(x=>x.startsWith('```')?x:x.replace(/\*\*(.+?)\*\*/g,'$1').replace(/^#+\s+/gm,'')).join('').trim();
+function copy(){if(!cur)return;const v=cur,some=String(getSelection()),d=[...v.log.querySelectorAll('.claude')].at(-1);if(some)put(v,some,'選んだ所をコピーしました');else if(d)put(v,plain(d.raw||v.lt||''),'最後の返事をコピーしました')}
 const scroll=n=>cur&&cur.log.scrollBy({top:cur.log.clientHeight*n/2});
 const find=()=>{document.body.classList.add('peek');$('#find').focus();$('#find').select()};
 // 確認とお知らせ。Chromeの小窓は「表示しない」にされると黙って「いいえ」になるので、画面の中に出す
@@ -250,19 +403,19 @@ function yes(text,ok='はい',only=false){if(boxDone)boxDone(false);return new P
   b.firstChild.replaceChildren(p,y,...(only?[]:[n]));b.classList.add('on');y.focus()})}
 const tell=t=>yes(t,'閉じる',true);
 addEventListener('keydown',e=>{if(!boxDone)return;e.stopImmediatePropagation();if(e.key=='Tab')return;e.preventDefault();if(e.repeat)return;if(e.key=='Enter')boxDone(document.activeElement.textContent!='やめる（Esc）');else if(e.key=='Escape')boxDone(false)},true);
-const erase=async v=>{if(await yes(`「${title(v)}」を削除しますか？\nやりとりをパソコンのゴミ箱に入れます。作ったファイルは消えません。`,'削除する'))post('/delete',{id:v.a.id}).catch(e=>tell(e.message))};
+const erase=async v=>{if(await yes(`「${title(v)}」を削除しますか？\n${v.a.log.length?'やりとりをパソコンのゴミ箱に入れます。作ったファイルは消えません。':'まだ始めていないので、元には戻せません。'}`,'削除する')){beside_(v);post('/delete',{id:v.a.id}).catch(e=>tell(e.message))}};
 // 音声入力: 録った声を受付に渡し、このパソコンの中のWhisperで文字にする。声は外に出ない。勝手には送信しない
-let mic=null,voiceKind='';const label_=v=>v.c.querySelector('.voice').textContent=!mic||mic.v!=v?'声で入力（f）':mic.work?'文字にしています…':'止める（f）';
-const track=w=>post('/voicelog',{step:w}).catch(()=>{});
+let mic=null,voiceKind='';const label_=v=>{const b=v.c.querySelector('.voice'),on=hear(v);b.replaceChildren(ico(!on?'mic':mic.work?'run':'stop'));b.title=!on?'声で入力（f）':mic.work?'文字にしています…':'止める（f）';b.setAttribute('aria-label',b.title)};
+const track=w=>{const k={start:'始めた',text:'文字になった',quiet:'聞こえない','no text':'聞き取れない',fail:'失敗','f typed as text':'fが文字で入った'}[w.replace(/ [\d.]+$/,'')];if(k)use('声 '+k);return post('/voicelog',{step:w}).catch(()=>{})};
 function wav(x){const b=new DataView(new ArrayBuffer(44+x.length*2)),t=(o,s)=>[...s].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));
   t(0,'RIFF');b.setUint32(4,36+x.length*2,true);t(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,16000,true);b.setUint32(28,32000,true);b.setUint16(32,2,true);b.setUint16(34,16,true);t(36,'data');b.setUint32(40,x.length*2,true);
   for(let i=0;i<x.length;i++)b.setInt16(44+i*2,Math.max(-1,Math.min(1,x[i]))*32767,true);return b.buffer}
 // 一番大きい所の音量。小さすぎるときは文字にしない（無音だと、Whisperが言っていない文を作ることがあるため）
 const loud=x=>{let m=0;for(let i=0;i<x.length;i+=800){let s=0;const e=Math.min(i+800,x.length);for(let j=i;j<e;j++)s+=x[j]*x[j];m=Math.max(m,Math.sqrt(s/(e-i)))}return m};
-async function voice(){if(mic){if(!mic.work)mic.stop();return}if(!cur)return;track('press');const v=cur;
-  if(voiceKind=='os'){mode(true);tell('入力欄にカーソルを置きました。Macの音声入力のキー（システム設定 → キーボード → 音声入力）を押して話してください。');return}
+async function voice(){if(mic){if(!mic.work)mic.stop();return}if(!cur)return;track('press');const v=cur,note=td?td.f:nb&&nb.v==v?nb:null;if(td&&!note)return;
+  if(voiceKind=='os'){note?note.ta.focus():mode(true);tell('入力欄にカーソルを置きました。Macの音声入力のキー（システム設定 → キーボード → 音声入力）を押して話してください。');return}
   if(voiceKind!='whisper'){tell('声を文字にするソフト（Whisper）が、このパソコンに入っていません。入れ方は 仕組み.md にあります。');return}
-  const me=mic={v,stop:()=>{me.early=true}};mode(false);const show=()=>{v.c.classList.toggle('mic',mic==me);label_(v);hint(v)};show();
+  const me=mic={v,note,stop:()=>{me.early=true}};mode(false);const show=()=>{v.c.classList.toggle('mic',hear(v));label_(v);hint(v);noteHint();timerHint()};show();
   const end=(msg,step)=>{if(step)track(step);if(mic==me)mic=null;show();if(msg)tell(msg)};
   let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:true,autoGainControl:true}})}
   catch(e){end({NotAllowedError:'マイクの使用が許可されていません。Chromeが聞いてきたら「許可」を選んでください。出ないときは、Chromeの設定の「サイトの設定 → マイク」で 127.0.0.1 を許可してください。',NotFoundError:'マイクが見つかりません。'}[e.name]||'マイクを使えませんでした（'+e.name+'）','mic '+e.name);return}
@@ -273,18 +426,79 @@ async function voice(){if(mic){if(!mic.work)mic.stop();return}if(!cur)return;tra
       const vol=loud(x);if(vol<.0015){end('声が聞こえませんでした。マイクの音量（Ubuntuの設定 → サウンド → 入力）を上げて、もう一度お試しください。','quiet '+vol.toFixed(5));return}
       const up=Math.min(.12/vol,40);if(up>1)for(let i=0;i<x.length;i++)x[i]*=up; // 小さい声は大きくしてから渡す
       const r=await fetch('/voice',{method:'POST',headers:{'X-Token':T},body:wav(x)}),d=await r.json();if(!r.ok)throw Error(d.error);
-      if(d.text){const b=v.ta.value;v.ta.value=b+(b&&!/\s$/.test(b)?' ':'')+d.text;v.ta.scrollTop=1e9}end(d.text?'':'言葉を聞き取れませんでした。',(d.text?'text ':'no text ')+vol.toFixed(5));if(d.text&&me.after)me.after()}
+      if(d.text){const t=note?note.ta:v.ta,b=t.value;t.value=b+(b&&!/\s$/.test(b)?' ':'')+d.text;t.scrollTop=1e9;if(td&&note==td.f)timerRead()}end(d.text?'':'言葉を聞き取れませんでした。',(d.text?'text ':'no text ')+vol.toFixed(5));if(d.text&&me.after)me.after()}
     catch(e){end('文字にできませんでした：'+e.message,'fail')}};
   me.stop=f=>{me.after=f||null;if(rec.state!='inactive')rec.stop()};const lim=setTimeout(()=>me.stop(),300000);rec.start();track('start');if(me.early)me.stop()}
-const KEYS=[['f','声で入力する。もう一度 f で止める',()=>voice()],['Enter','入力欄の文を送る（声の入力中なら、止めて送る）',()=>{const v=mic?mic.v:cur;if(mic){if(mic.work)mic.after=()=>submit(v);else mic.stop(()=>submit(v))}else if(v&&(v.ta.value.trim()||v.pick&&v.pick.done))submit(v)}],['i','入力する（j k を素早く続けて打つと戻る。Esc でも）',()=>mode(true)],['j','下の会話へ',()=>step(1)],['k','上の会話へ',()=>step(-1)],
-  ['v','縦に分ける（左右に並ぶ。3つまで）',()=>split('v')],['s','横に分ける（上下に並ぶ。3つまで）',()=>split('h')],['h','前（左・上）の枠へ',()=>pane(-1)],['l','次（右・下）の枠へ',()=>pane(1)],['q','今の枠を消す（会話は残る）',()=>unsplit()],['a','あなたの返事を待っている会話へ飛ぶ（なければ、まだ見ていない完了へ）',()=>next(cur)],['1〜9','質問や許可に、番号で答える（いくつも選ぶ質問は、番号で選んで Enter。0 で前の質問に戻る）'],['Tab','薄く出ている「次に言いそうなこと」を入力欄に入れる',()=>cur&&takeIdea(cur)],['/','会話を探す',find],
+const KEYS=[['f','声で入力する。もう一度 f で止める',()=>voice()],['Enter','入力欄の文を送る（声の入力中なら、止めて送る）',()=>{const v=mic?mic.v:cur;if(mic){if(mic.work)mic.after=()=>submit(v);else mic.stop(()=>submit(v))}else if(v&&(v.ta.value.trim()||v.notes.length&&!v.a.ask||v.pick&&v.pick.done))submit(v)}],['i','入力する（j k を素早く続けて打つと戻る。Esc でも）',()=>mode(true)],['j','下の会話へ',()=>step(1)],['k','上の会話へ',()=>step(-1)],
+  ['v','縦に分ける（左右に並ぶ。4つまで）',()=>split('v')],['s','横に分ける（上下に並ぶ。4つまで）',()=>split('h')],['h','前（左・上）の枠へ',()=>pane(-1)],['l','次（右・下）の枠へ。サイトを出していれば、サイトの中へ',()=>pane(1)],['>','今の枠を広げる（押し続けてもよい。上下にだけ分けているときは高さ）',()=>size(1)],['<','今の枠を狭める',()=>size(-1)],['H','枠の境目を左へ動かす',()=>size(-1,'v')],['J','枠の境目を下へ動かす',()=>size(1,'h')],['K','枠の境目を上へ動かす',()=>size(-1,'h')],['L','枠の境目を右へ動かす',()=>size(1,'v')],['w','今の枠を消す（会話は残る。q でも同じ）',()=>unsplit()],['a','あなたの返事を待っている会話へ飛ぶ（なければ、まだ見ていない完了へ）',()=>next(cur)],['1〜9','質問や許可に、番号で答える（いくつも選ぶ質問は、番号で選んで Enter。0 で前の質問に戻る）'],['Tab','薄く出ている「次に言いそうなこと」を入力欄に入れる',()=>cur&&takeIdea(cur)],['/','会話を探す',find],['t','ボード。会話を、これから・進行中・返事待ち・確認・済みの列で見る',()=>boardOn()],
+  ['S','予約。決まった時刻に、Claudeが自動で始める',()=>timersOn()],
   ['gg','一番上の会話へ',()=>open_(seen()[0],false)],['G','一番下の会話へ',()=>open_(seen().at(-1),false)],
-  ['d','やりとりを下へ送る',()=>scroll(1)],['u','やりとりを上へ戻す',()=>scroll(-1)],
+  ['d','やりとりを下へ送る',()=>scroll(1)],['u','やりとりを上へ戻す',()=>scroll(-1)],['r','会話を読む。Vimのように動いて、選んで、コピーする（Esc で戻る）',readOn],['y','最後の返事をコピーする（マウスでなぞった所があればそこだけ）',()=>copy()],
   ['n','このプロジェクトで新しい会話',()=>cur&&make(proj(cur.a))],['o','プロジェクトを開く',()=>openNew()],['p','このプロジェクトの以前の会話',()=>cur&&openPast(proj(cur.a))],
-  ['m','このプロジェクトの決まり（CLAUDE.md）とメモリ',()=>openSet('mine')],[',','設定（アカウント・全部に共通の決まり・いつものメモリ）',()=>openSet()],['b','左の一覧を隠す・出す',()=>side(document.body.classList.contains('wide'))],
+  ['m','このプロジェクトの決まり（CLAUDE.md）とメモリ',()=>openSet('mine')],[',','設定（アカウント・全部に共通の決まり・いつものメモリ）',()=>openSet()],[';','おすすめ。使い方の記録から、コツやviaの直し方の案を見る',()=>openSet('ideas')],['e','サイトを横に出す・しまう。直したい所をクリックして、コメントを付けられる',()=>webKey()],['E','横のサイトで、コメントを付ける・ふつうに使う（リンクを押せる）を切り替える',()=>cur&&cur.web&&webMode(cur)],['b','左の一覧を隠す・出す',()=>side(document.body.classList.contains('wide'))],
   ['c','作業を止める',async()=>{const v=cur;if(v&&/^(run|ask)$/.test(v.a.status)&&await yes('この作業を止めますか？','止める'))post('/stop',{id:v.a.id})}],
   ['D','会話を削除する（ゴミ箱に入れる）',()=>cur&&erase(cur)],['x','会話を一覧から消す（やりとりは保存されていて、p でまた開ける）',async()=>{const v=cur;if(v&&await yes(`「${title(v)}」を一覧から消しますか？\nやりとりは保存されていて、p でまた開けます。`,'外す'))post('/close',{id:v.a.id})}],['?','このキー一覧',()=>$('#help').classList.toggle('on')]];
-KEYS.forEach(([k,t])=>{const d=el('div');d.append(el('b','',k),el('span','',t));$('#help>div').append(d)});$('#help').onclick=()=>$('#help').classList.remove('on');
+// キー一覧の見出し。ここに書いていないキーは「そのほか」に出る
+const GROUPS=[['移動する','j k gg G a / t'],['さかのぼる・コピーする','r d u y'],['入力する・答える','i f Enter Tab 1〜9'],['開く・始める','n p o S m , ; ?'],['画面を分ける','v s h l H J K L > < w b'],['サイトを見て直す','e E'],['止める・消す','c x D']].map(([t,k])=>[t,k.split(' ')]);
+GROUPS.push(['そのほか',KEYS.map(x=>x[0]).filter(k=>!GROUPS.some(g=>g[1].includes(k)))]);
+for(const[t,ks]of GROUPS){const L=ks.map(k=>KEYS.find(x=>x[0]==k)).filter(Boolean);if(!L.length)continue;const s=el('section');s.append(el('h3','',t));for(const[k,w]of L){const d=el('div');d.append(el('b','',k),el('span','',w));s.append(d)}$('#help>div').append(s)}
+{const s=el('section');s.append(el('h3','','読む（r）の中で'));for(const[k,w]of[['hjkl','左・下・上・右へ（5j のように数も付く）'],['w b e','次の言葉・前の言葉・言葉の終わりへ'],['0 $','行の始め・終わりへ'],['K J','前・次のやりとりへ'],['gg G','会話の一番上・一番下へ'],['/','この会話の中を探す（n で次、N で前）'],['v V','文字ごと・行ごとに選ぶ（o で反対の端へ）'],['a','今のやりとりをまるごと選ぶ'],['y','選んだ所をコピー（yy は今の行）'],['rr','入力中に素早く続けて打つと、読みに上がる（↑ でも）。一番下で ↓ か、どこでも i で入力に戻る']]){const d=el('div');d.append(el('b','',k),el('span','',w));s.append(d)}$('#help>div').append(s)}
+{const s=el('section');s.append(el('h3','','サイト（e）の中で'));for(const[k,w]of[['l / h','サイトに入る・会話に戻る（Esc でも戻る）'],['j k','下・上へ'],['d u','半画面ずつ下・上へ'],['gg G','一番上・一番下へ'],['f','文字の札を出す。打つと、そこにコメントを付ける（ふつうに使うときは、そこを押す）'],['H L','前・次のページへ']]){const d=el('div');d.append(el('b','',k),el('span','',w));s.append(d)}$('#help>div').append(s)}
+{const s=el('section');s.append(el('h3','','ボード（t）の中で'));for(const[k,w]of[['hjkl','会話を選ぶ'],['H L','選んだ会話を、左・右の列へ移す（マウスで引いてもよい）'],['Enter','会話を開く'],['n','これからやることを書いて足す（開いて Enter で始まる）'],['x','一覧から外す（やりとりは残る）'],['D','削除する（ゴミ箱に入れる）'],['t','ボードを閉じる（q Esc でも）']]){const d=el('div');d.append(el('b','',k),el('span','',w));s.append(d)}$('#help>div').append(s)}
+$('#help').onclick=()=>$('#help').classList.remove('on');
+// 横に出すサイト（e）: 会話ごとに1つ。クリックした所は pick.js が調べて知らせてくる。コメントは送るまで v.notes にためる
+let pages=null,nb=null,webW=+localStorage.webw||.55;
+const webSave=()=>{sessionStorage.webs=JSON.stringify([...A].filter(([,v])=>v.web||v.notes.length).map(([k,v])=>[k,v.web&&v.web.target,v.notes,v.web?v.web.on:true]))};
+const webSay=(v,m)=>v.web&&v.web.path&&v.web.f.contentWindow&&v.web.f.contentWindow.postMessage(m,v.web.origin);
+const webSet=v=>{const w=v.web;if(!w)return;hint(v);w.b.classList.toggle('on',w.on);webSay(v,{via:'set',on:w.on,pins:v.notes.map((n,i)=>({...n,n:i+1})).filter(n=>n.origin==w.origin&&n.path==w.path).map(n=>({sel:n.sel,n:n.n}))})};
+function webMode(v){v.web.on=!v.web.on;if(nb)noteEnd();webSet(v);webSave();toast(v,v.web.on?'クリックでコメントを付けます':'ふつうに使えます（リンクも押せます）')}
+async function webKey(){const v=cur;if(!v)return;if(v.web){webClose(v);return}
+  let list;try{list=await get('/pages?id='+v.a.id)}catch(e){tell('サイトを出す準備がまだです。受付が新しくなると使えます（作業中・判断待ちの会話がなくなると、自動で入れ替わります）。');return}
+  pages={v,list};pick=null;show('どのページ？');fill()}
+function webClose(v){if(nb&&nb.v==v)noteEnd();v.web.e.remove();v.web=null;webSave();cols()}
+async function webOpen(v,target,on=true){let d;try{d=await post('/site',{target})}catch(e){tell(e.message);return}if(A.get(v.a.id)!=v)return;if(v.web)v.web.e.remove();
+  const e=el('div','site'),h=el('header'),s=el('span'),b=el('button'),x=el('button','','✕'),w=el('div','view'),f=el('iframe');b.append(ico('note'),'コメント');b.title='コメントを付ける・ふつうに使う（E）';b.onclick=()=>{b.blur();open_(v,false);webMode(v)};x.title='しまう（e）';x.setAttribute('aria-label',x.title);x.onclick=()=>webClose(v);
+  f.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-modals allow-popups');f.title='横に出したサイト';f.src=d.origin+d.path;s.textContent=decodeURI(d.path);h.append(s,b,x);w.append(f);e.append(h,w);e.addEventListener('mousedown',()=>{if(cur!=v)open_(v,false)});
+  v.web={e,f,b,s,w,target,on,origin:d.origin,top:d.top,path:'',in:false,hint:false,g:0,hist:[],at:-1};$('#cols').append(e);webSave();cols();webSet(v)}
+// 画面を読み直したときに、出していたサイトと書きかけのコメントを戻す
+function webBack(v){const r=JSON.parse(sessionStorage.webs||'[]').find(x=>x[0]==v.a.id);if(!r)return;v.notes=r[2]||[];extras(v,true);if(r[1])webOpen(v,r[1],r[3])}
+function webPlace(v,at,pc){if(!v.web)return;const e=v.web.e;e.hidden=!at;if(!at)return;const[y,x,h,w]=at,c=w*(1-webW);v.c.style.width=`${c*100}%`;Object.assign(e.style,{top:y*100+'%',left:(x+c)*100+'%',height:pc(y,h),width:pc(x+c,w-c)})}
+// サイトの中（l で入る）: キーはいつも via が受けて、動かし方だけを pick.js に伝える。ここにないキーは、ふだんどおり効く
+function siteIn(v,on){const w=v.web;if(!w||!!w.in==on)return;w.in=on;if(!on&&w.hint){w.hint=false;webSay(v,{via:'hint',k:'Escape'})}w.e.classList.toggle('in',on);if(on)document.activeElement.blur();hint(v)}
+function siteKey(v,k,rep){const w=v.web;if(/^(Shift|Control|Alt|Meta|Tab)$/.test(k))return false;
+  if(w.hint){if(!rep)webSay(v,{via:'hint',k});return true}
+  const was=w.g;w.g=0;if(k=='g'){if(Date.now()-was<800)webSay(v,{via:'move',k:'gg'});else if(!rep)w.g=Date.now();return true}
+  if(/^[jkduG]$/.test(k)){webSay(v,{via:'move',k});return true}if(k=='ArrowDown'||k=='ArrowUp'){webSay(v,{via:'move',k:k=='ArrowDown'?'j':'k'});return true}
+  if(!/^([fHLhliqr]|Escape)$/.test(k))return false;if(rep)return true;
+  if(k=='f'){if(w.path){w.hint=true;hint(v);webSay(v,{via:'hint'})}}
+  else if(k=='H'||k=='L'){const i=w.at+(k=='H'?-1:1);if(w.hist[i]){w.at=i;webSay(v,{via:'to',path:w.hist[i]})}else toast(v,k=='H'?'前のページはありません':'次のページはありません')}
+  else if(k=='l'){if(panes.length>1)pane(1)}else{siteIn(v,false);return !/[ir]/.test(k)}return true}
+addEventListener('message',e=>{const v=[...A.values()].find(v=>v.web&&v.web.f.contentWindow==e.source&&v.web.origin==e.origin),d=e.data||{};if(!v)return;const str=(x,n)=>String(x??'').slice(0,n);
+  if(d.via=='ready'){const W=v.web;W.path=str(d.path,500);if(W.hint)W.hint=false;if(W.hist[W.at]!=W.path){W.hist=[...W.hist.slice(0,W.at+1),W.path].slice(-50);W.at=W.hist.length-1}let p=v.web.path;try{p=decodeURI(p)}catch(e){}v.web.s.textContent=p;v.web.s.title=str(d.title,80);webSet(v)}
+  else if(d.via=='esc'){v.web.f.blur();window.focus()}
+  else if(d.via=='typing'){if(v.web.in)v.web.f.focus()}
+  else if(d.via=='hints'){v.web.hint=false;hint(v);if(d.none)toast(v,'選べる所がありません')}
+  else if(d.via=='in'){if(cur!=v)open_(v,false);siteIn(v,true)}
+  else if(d.via=='key'){const k=str(d.k,12);if(boxDone||sd||td||nb||bd||v.c.hidden||!panes.includes(v))return;v.web.f.blur();window.focus();if(cur!=v)open_(v,false);siteIn(v,true);if(!siteKey(v,k,!!d.repeat)&&!d.repeat){if(k=='e')webKey();else if(k=='E')webMode(v)}}
+  else if(d.via=='pick'&&v.web.on&&!boxDone&&!sd&&!(mic&&mic.note)){v.web.f.blur();window.focus();if(cur!=v)open_(v,false);siteIn(v,true);const r=d.rect||{};
+    const n={sel:str(d.sel,400),tag:str(d.tag,40),text:str(d.text,60),src:str(d.src,200),path:str(d.path,500),width:+d.width||0,origin:v.web.origin,site:v.web.top||v.web.target.match(/^http:\/\/[^\/]+/)[0]};
+    noteOpen(v,v.notes.find(o=>o.sel==n.sel&&o.path==n.path&&o.origin==n.origin)||n,{left:+r.left||0,top:+r.top||0,bottom:+r.bottom||0})}});
+// コメントを書く小窓。開いたときは「移動」の状態で、f で声、i で手書き、Enter で付ける
+function noteOpen(v,n,r){if(nb)noteEnd();document.activeElement.blur();const e=el('div','cmt'),ta=el('textarea'),H=v.web.w.clientHeight,W=v.web.w.clientWidth,h=112;ta.value=n.say||'';
+  e.append(el('small','',n.text||n.tag),ta);e.style.left=Math.max(8,Math.min(r.left,W-348))+'px';e.style.top=(r.bottom+8+h<H?Math.max(8,r.bottom+8):r.top-h-8>0?r.top-h-8:H-h-8)+'px';
+  nb={v,n,e,ta};v.web.w.append(e);ta.onfocus=ta.onblur=noteHint;ta.onkeydown=k=>{if(k.isComposing||k.keyCode==229)return;if(k.key=='Enter'&&!k.shiftKey){k.preventDefault();k.stopPropagation();noteAdd()}else if(k.key=='Escape'){k.preventDefault();k.stopPropagation();ta.blur()}};noteHint()}
+function noteHint(){if(!nb)return;const on=mic&&mic.note==nb;nb.e.classList.toggle('hear',!!on);nb.ta.placeholder=on?(mic.work?'文字にしています…':'聞いています…　Enter で付ける　f で止める'):document.activeElement==nb.ta?'どう直す？　Enter で付ける':'どう直す？　f 声　i 手で入力　Esc やめる'}
+function noteEnd(){if(!nb)return;if(mic&&mic.note==nb&&!mic.work)mic.stop();nb.e.remove();nb=null}
+function noteAdd(){if(!nb)return;const{v,n,ta}=nb,t=ta.value.trim(),i=v.notes.indexOf(n);if(t){n.say=t;if(i<0)v.notes.push(n)}else if(i>=0)v.notes.splice(i,1);noteEnd();document.activeElement.blur();extras(v)}
+function noteKey(e,k){if(/^(Shift|Control|Alt|Meta|Tab)$/.test(k))return;e.preventDefault();if(e.repeat)return;const b=nb,on=mic&&mic.note==b,add=()=>{if(nb==b&&b.ta.value.trim())noteAdd()};
+  if(k=='f')voice();else if(k=='i'){if(on&&!mic.work)mic.stop(()=>nb==b&&b.ta.focus());else b.ta.focus()}else if(k=='Enter'){if(on){if(mic.work)mic.after=add;else mic.stop(add)}else noteAdd()}else if(k=='Escape'||k=='q')noteEnd()}
+// 入力欄の上に、一緒に送るもの（画像・コメント）を出す。コメントは押すと書き直せる
+function extras(v,quiet){const o=v.notes.map((n,i)=>{const d=el('div'),b=el('button'),x=el('button','','✕');b.append(el('b','',i+1),`${n.text||n.tag}：${n.say}`);b.title='書き直す';x.title='このコメントを消す';x.setAttribute('aria-label',x.title);
+    b.onclick=()=>{b.blur();if(!v.web||v.web.origin!=n.origin){tell('このコメントのサイトは、今は出ていません。');return}if(v.web.path==n.path)webSay(v,{via:'go',sel:n.sel});noteOpen(v,n,{left:8,top:0,bottom:0})};x.onclick=()=>{if(nb&&nb.n==n)noteEnd();v.notes=v.notes.filter(m=>m!=n);extras(v)};d.append(b,x);return d});
+  if(v.notes.length)o.push(el('div','',`Enter でコメント ${v.notes.length}件を送ります`));if(v.imgs.length)o.push(el('div','',`画像 ${v.imgs.length}枚を一緒に送ります`));v.pics.replaceChildren(...o);if(!quiet){webSet(v);webSave()}}
+// Claudeに渡す文。どのファイルの、どの要素かを添える
+function noteText(v,ns){if(!ns.length)return'';const at=n=>{let p=n.path;try{p=decodeURI(p)}catch(e){}return n.site+p};
+  return['サイトの画面に付けたコメントです。',...ns.map((n,i)=>`${i+1}. ${n.text?`「${n.text}」`:n.tag}：${n.say}\n   場所：${at(n)} の ${n.sel}${n.src?`（画像 ${n.src}）`:''}・表示幅 ${n.width}px`)].join('\n')}
 // 補完: 文の頭の / で命令、@ でファイル。打つと候補が絞られ、Tab で決まる。↑↓ で選べる
 let commands=[],sug=null;
 const sugOff=()=>{if(sug){sug.box.remove();sug=null}};
@@ -299,19 +513,84 @@ let sugN=0;async function sugLook(v){const n=++sugN,t=v.ta,b=t.value.slice(0,t.s
 function sugKey(e){if(!sug||e.ctrlKey||e.altKey)return false;const n=sug.items.length;
   if(e.key=='Tab'&&!e.shiftKey)sugTake();else if(e.key=='ArrowDown'){sug.i=(sug.i+1)%n;sugDraw()}else if(e.key=='ArrowUp'){sug.i=(sug.i-1+n)%n;sugDraw()}else return false;e.preventDefault();return true}
 // 入力中に j k を素早く続けて打つと Esc と同じ。日本語入力の変換中でも、打った jk だけを消して戻る
+// 会話の入力欄で r r と続けて打つと、会話を読みに上がる。error や current で効かないよう、直前が英字のときは数えない
 let j1=null;
 addEventListener('keydown',e=>{const t=e.target;if(!/^(INPUT|TEXTAREA)$/.test(t.tagName)||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey){j1=null;return}
-  if(e.code=='KeyK'&&j1&&j1.t==t&&e.timeStamp-j1.at<300){const s=j1,busy=e.isComposing||e.keyCode==229;j1=null;e.preventDefault();e.stopImmediatePropagation();
+  if(j1&&j1.t==t&&e.code==(j1.up?'KeyR':'KeyK')&&!e.repeat&&e.timeStamp-j1.at<300){const s=j1,up=()=>{if(s.up&&cur&&cur.ta==t&&!mic)readOn()},busy=e.isComposing||e.keyCode==229;j1=null;e.preventDefault();e.stopImmediatePropagation();
     const back=()=>{t.value=s.text;t.setSelectionRange(s.a,s.a);t.dispatchEvent(new Event('input',{bubbles:true}))};
-    if(!busy){back();t.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',code:'Escape',bubbles:true,cancelable:true}));return}
-    t.blur();setTimeout(()=>{back();t.focus();t.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',code:'Escape',bubbles:true,cancelable:true}))},60);return}
-  j1=e.code=='KeyJ'&&!e.repeat&&t.selectionStart==t.selectionEnd?{t,at:e.timeStamp,text:t.value,a:t.selectionStart}:null},true);
+    if(!busy){back();t.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',code:'Escape',bubbles:true,cancelable:true}));up();return}
+    t.blur();setTimeout(()=>{back();t.focus();t.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',code:'Escape',bubbles:true,cancelable:true}));up()},60);return}
+  const up=e.code=='KeyR'&&cur&&t==cur.ta&&!/[A-Za-zＡ-Ｚａ-ｚ]$/.test(t.value.slice(0,t.selectionStart));j1=(e.code=='KeyJ'||up)&&!e.repeat&&t.selectionStart==t.selectionEnd?{t,up,at:e.timeStamp,text:t.value,a:t.selectionStart}:null},true);
+// 予約（S）: 決まった時刻に、新しい会話を自動で始める。td は開いている間だけあり、f は書いている予約（when いつ・folder どこで・text すること）
+let timers=null,td=null;const at_=s=>new Date(s*1000).toLocaleString('ja-JP',{month:'numeric',day:'numeric',weekday:'short',hour:'numeric',minute:'2-digit'});
+function timersOn(){if(td)return;if(!timers){tell('予約の準備がまだです。受付が新しくなると使えます（作業中・判断待ちの会話がなくなると、自動で入れ替わります）。');return}
+  if(rd)readOff();document.activeElement.blur();td={id:(timers[0]||{}).id,f:null};$('#timers').classList.add('on');timerList()}
+function timersOff(){td=null;$('#timers').classList.remove('on')}
+const timerNow=()=>timers.find(t=>t.id==td.id);
+function timerList(){if(!td||td.f)return;if(!timerNow())td.id=(timers[0]||{}).id;const o=[el('h3','','予約')];
+  for(const t of timers){const a=(A.get(t.agent)||{a:{}}).a,b=el('button',(t.id==td.id?'now':'')+(t.on?'':' off')),s=!t.on?'止めています':a.status=='run'?'動いています':a.status=='ask'&&t.next*1000<Date.now()?'前の回が返事を待っています':'次は '+at_(t.next);
+    b.append(el('b','',t.when),el('small','',s),el('div','',(t.folder||'home')+'：'+t.text.split('\n')[0]));b.onclick=()=>{td.id=t.id;timerEdit(t)};o.push(b)}
+  if(!timers.length)o.push(el('p','','まだありません。時刻とすることを書いておくと、その時刻にClaudeが始めます。'));
+  const n=el('button','add','＋ 予約を足す');n.onclick=()=>timerEdit();o.push(n,el('p','',timers.length?'n 足す　Enter 直す　r 今すぐ動かす　o 前の結果　c 止める・再開　D 消す　q 閉じる':'n 足す　q 閉じる'));
+  $('#timers>div').replaceChildren(...o);const w=$('#timers .now');if(w)w.scrollIntoView({block:'nearest'})}
+async function timerEdit(t){let fs;try{fs=await get('/folders')}catch(e){tell(e.message);return}if(!td||td.f)return;
+  const when=el('input'),folder=el('select'),text=el('textarea'),said=el('small'),ok=el('button','','決める（Enter）'),no=el('button','','やめる（q）'),note=el('p'),pj=t?t.folder:cur?proj(cur.a):'';
+  for(const n of new Set(['',...fs,pj])){const x=el('option','',n||'home（フォルダを決めない）');x.value=n;folder.append(x)}folder.value=pj;when.value=t?t.when:'';text.value=t?t.text:'';
+  when.placeholder='平日 9時 / 月・木 18:30 / 毎月1日 10時 / 明日 15時';text.placeholder='毎回この文が、新しい会話に送られます';
+  const f=td.f={id:t&&t.id,when,folder,text,said,note,all:[when,text,folder],ta:when,n:0,was:when.value+'\n'+folder.value+'\n'+text.value},row=(n,...x)=>{const l=el('label');l.append(el('span','',n),...x);return l};
+  f.all.forEach(x=>{x.onfocus=()=>{f.ta=x;timerHint()};x.onblur=timerHint});when.oninput=timerRead;ok.onclick=timerSave;no.onclick=timerBack;
+  $('#timers>div').replaceChildren(el('h3','',t?'予約を直す':'予約を足す'),row('いつ',when,said),row('すること',text),row('どこで',folder),ok,no,note);timerRead();if(!t)when.focus();timerHint()}
+function timerHint(){const f=td&&td.f;if(!f)return;const on=mic&&mic.note==f;f.all.forEach(x=>{x.classList.toggle('now',x==f.ta);x.classList.toggle('hear',!!on&&x==f.ta)});
+  f.note.textContent=on?(mic.work?'文字にしています…':'聞いています…　f で止める'):f.all.includes(document.activeElement)?'Enter で次へ・決める　Shift+Enter で改行　Esc で移動に戻る':'j k 選ぶ　i 手で書く　f 声　Enter 決める　q やめる'}
+// 書いた時刻をどう読み取ったかを、その場で見せる
+async function timerRead(){const f=td&&td.f;if(!f)return;const n=++f.n,q=f.when.value.trim();if(!q){f.said.textContent='';return}let s;try{const r=await get('/when?q='+encodeURIComponent(q));s=`${r.when}　次は ${at_(r.next)}`}catch(e){s=e.message}if(f.n==n)f.said.textContent=s}
+async function timerSave(){const f=td&&td.f;if(!f||f.busy)return;f.busy=true;try{const{id}=await post('/timer',{id:f.id,when:f.when.value,folder:f.folder.value,text:f.text.value});if(td&&td.f==f){td.f=null;td.id=id;document.activeElement.blur();timerList()}}catch(e){tell(e.message)}f.busy=false}
+async function timerBack(){const f=td.f;if(mic&&mic.note==f)mic.stop();if(f.was!=f.when.value+'\n'+f.folder.value+'\n'+f.text.value&&!await yes('書いた予約を捨てますか？','捨てる'))return;if(td&&td.f==f){td.f=null;timerList()}}
+const timerDo=(k,t)=>post('/timerdo',{id:t.id,do:k}).catch(e=>tell(e.message));
+addEventListener('keydown',e=>{if(!td||boxDone)return;const x=document.activeElement,f=td.f,k=letter(e);
+  if(f&&f.all.includes(x)){e.stopImmediatePropagation();if(e.isComposing||e.keyCode==229)return;if(e.key=='Escape'){e.preventDefault();x.blur()}else if(e.key=='Enter'&&!e.shiftKey&&x!=f.folder){e.preventDefault();x==f.when?f.text.focus():timerSave()}return}
+  e.stopImmediatePropagation();if(e.ctrlKey||e.altKey||e.metaKey||k=='Tab'||k=='Enter'&&f&&x.tagName=='BUTTON')return;e.preventDefault();if(e.repeat&&!/^([jk]|Arrow.*)$/.test(k))return;
+  const t=timerNow(),to=n=>{if(f){if(mic&&mic.note==f)return;f.ta=f.all[Math.min(Math.max(f.all.indexOf(f.ta)+n,0),2)];timerHint()}else{const y=timers[timers.indexOf(t)+n];if(y){td.id=y.id;timerList()}}};
+  const go={j:()=>to(1),k:()=>to(-1),...(f?{i:()=>f.ta.focus(),f:()=>{if(f.ta==f.folder)f.ta.focus();else voice()},Enter:()=>{if(mic&&mic.note==f)voice();else timerSave()},q:timerBack,Escape:timerBack}
+    :{n:()=>timerEdit(),Enter:()=>t&&timerEdit(t),i:()=>t&&timerEdit(t),r:()=>t&&timerDo('run',t),c:()=>t&&timerDo(t.on?'off':'on',t),o:()=>{const v=t&&A.get(t.agent);if(v){timersOff();open_(v,false)}else if(t)tell('前の結果は、一覧にありません。p の「以前の会話」から開けます。')},
+      D:async()=>{if(t&&await yes(`この予約を消しますか？\n${t.when}　${t.text.split('\n')[0].slice(0,60)}`,'消す'))timerDo('del',t)},q:timersOff,S:timersOff,Escape:timersOff})}[{ArrowDown:'j',ArrowUp:'k'}[k]||k];if(go)go()},true);
+$('#timers').onclick=e=>{if(e.target.id=='timers')td.f?timerBack():timersOff()};
 let g=0;
-function command(e){const k=letter(e);if(k=='Enter'&&document.activeElement.tagName=='BUTTON')return;if(mic&&!/^(f|Enter|d|u)$/.test(k)){if(k=='Escape'||k=='i'){e.preventDefault();mic.stop(k=='i'?()=>mode(true):null)}return}
+function command(e){const k=letter(e);if(nb&&!$('#help').classList.contains('on')){noteKey(e,k);return}if(cur&&cur.web&&cur.web.in&&!mic&&!$('#help').classList.contains('on')&&siteKey(cur,k,e.repeat)){e.preventDefault();return}if(k=='Enter'&&document.activeElement.tagName=='BUTTON')return;if(mic&&!/^(f|Enter|d|u)$/.test(k)){if(k=='Escape'||k=='i'){e.preventDefault();mic.stop(k=='i'?()=>mode(true):null)}return}
   if($('#help').classList.contains('on')){if(['Escape','q','?'].includes(k)){e.preventDefault();$('#help').classList.remove('on')}return}
-  const was=g;g=0;if(k=='g'){if(Date.now()-was<800){e.preventDefault();cur&&open_(seen()[0],false)}else g=Date.now();return}
+  if(rd&&rd.v!=cur)readOff();if(rd){if(!/^(Shift|Control|Alt|Meta|Tab)$/.test(k)){e.preventDefault();reading(k)}return}const was=g;g=0;if(k=='g'){if(Date.now()-was<800){e.preventDefault();cur&&open_(seen()[0],false)}else g=Date.now();return}
   if(/^[0-9]$/.test(k)){if(cur&&cur.pick&&!e.repeat){e.preventDefault();choose(cur,+k)}return}
-  const c=KEYS.find(x=>x[0]==k);if(c&&c[2]&&!(e.repeat&&!'jkdu'.includes(k))){e.preventDefault();c[2]()}}
+  const c=KEYS.find(x=>x[0]==(k=='q'?'w':k));if(c&&c[2]&&!(e.repeat&&!'jkdu<>HJKL'.includes(k))){e.preventDefault();c[2]()}}
+// ボード（t）: 会話を、これから・進行中・返事待ち・確認・済みの5列で見る。動き出すと進行中、聞かれたら返事待ち、終わると確認へ、受付が移す。済みにするのは自分
+// bd は開いている間だけあり、id は選んでいる会話。hold は受付からの知らせを処理している間（勝手にボードを閉じない）
+const STAGES=[['todo','これから'],['doing','進行中'],['reply','返事待ち'],['check','確認'],['closed','済み']];let bd=null,hold=false,drag=null,bdT=0;
+const stage=v=>v.a.stage&&v.a.stage!='review'?v.a.stage:v.a.status=='run'?'doing':/^(ask|wait|fail)$/.test(v.a.status)?'reply':v.a.log.length?'check':'todo';
+const lanes=()=>STAGES.map(([k])=>seen().filter(v=>stage(v)==k));
+function boardOn(){if(bd)return;if(rd)readOff();document.activeElement.blur();bd={id:cur&&cur.a.id};sessionStorage.board='1';$('#board').classList.add('on');board();view()}
+function boardOff(){if(!bd)return;bd=null;delete sessionStorage.board;$('#memo').hidden=true;$('#memo').value='';$('#board').classList.remove('on');view()}
+const boardSoon=()=>{if(bd&&!bdT)bdT=setTimeout(()=>{bdT=0;board()})};
+function board(){if(!bd||drag)return;const L=lanes(),old=[...document.querySelectorAll('.lane>div')].map(x=>x.scrollTop);if(!L.flat().some(v=>v.a.id==bd.id))bd.id=(L.flat()[0]||{a:{}}).a.id;
+  $('#lanes').replaceChildren(...STAGES.map(([k,name],i)=>{const s=el('section','lane'),h=el('h2','',name),box=el('div');h.append(el('small','',L[i].length||''));
+    if(k=='todo'){const b=el('button','','＋');b.title='これからやることを足す（n）';b.onclick=memo;h.append(b)}s.append(h,box);
+    s.ondragover=e=>{if(drag){e.preventDefault();s.classList.add('over')}};s.ondragleave=e=>{if(!s.contains(e.relatedTarget))s.classList.remove('over')};s.ondrop=e=>{e.preventDefault();const v=drag;drag=null;if(v)put_(v,k)};
+    for(const v of L[i]){const c=el('button','card '+v.a.status+(v.unseen?' unseen':'')+(v.a.id==bd.id?' now':'')),x=el('div');x.append(el('b','',title(v)),el('small','',[pname(v.a),v.a.status=='run'?v.a.doing:'',ago(v.a.since)].filter(Boolean).join('  ')));const rm=el('span','rm');rm.append(ico('fail'));rm.title='削除（D）';rm.onclick=e=>{e.stopPropagation();erase(v)};c.append(mark_(v),x,rm);c.title=title(v)+'\n'+label(v);c.setAttribute('aria-label',title(v)+'、'+label(v));
+      c.draggable=true;c.ondragstart=e=>{drag=v;bd.id=v.a.id;e.dataTransfer.setData('text/plain','');e.dataTransfer.effectAllowed='move'};c.ondragend=()=>{drag=null;board()};c.onclick=()=>open_(v,false);box.append(c)}
+    return s}));
+  document.querySelectorAll('.lane>div').forEach((x,i)=>x.scrollTop=old[i]||0);const n=$('.card.now');if(n)n.scrollIntoView({block:'nearest'})}
+// 消す会話を選んでいたら、同じ列の隣を選んでおく
+function beside_(v){if(!bd||bd.id!=v.a.id)return;const l=lanes().find(l=>l.includes(v)),i=l.indexOf(v),w=l[i+1]||l[i-1];if(w)bd.id=w.a.id}
+async function put_(v,k){bd&&(bd.id=v.a.id);try{await post('/stage',{id:v.a.id,stage:k})}catch(e){tell(e.message)}board()}
+const memoTo=()=>{const v=bd&&A.get(bd.id)||cur;return v?proj(v.a):''};
+function memo(){const m=$('#memo');m.to=memoTo();m.hidden=false;m.placeholder=`これからやること（${m.to||'home'}）　Enter で足す　Esc でやめる`;m.focus()}
+$('#memo').onkeydown=async e=>{const m=e.target;if(e.isComposing||e.keyCode==229)return;if(e.key=='Escape'){e.preventDefault();m.hidden=true;m.value='';return}
+  if(e.key!='Enter')return;e.preventDefault();const t=m.value.trim();if(!t)return;m.value='';try{const{id}=await post('/new',{folder:m.to,title:t});if(bd){bd.id=id;board()}}catch(x){m.value=t;tell(x.message)}};
+addEventListener('keydown',e=>{if(!bd||boxDone||sd||e.ctrlKey||e.altKey||e.metaKey||/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)||$('#new').classList.contains('on')||$('#help').classList.contains('on'))return;
+  const k=letter(e);if(/^(Tab|Shift|[?,obS/])$/.test(k))return;e.preventDefault();e.stopImmediatePropagation();if(e.repeat&&!/^([hjkl]|Arrow.*)$/.test(k))return;
+  const L=lanes(),x=L.findIndex(l=>l.some(v=>v.a.id==bd.id)),y=x<0?-1:L[x].findIndex(v=>v.a.id==bd.id),v=x<0?null:L[x][y],to=v=>{if(v){bd.id=v.a.id;board()}};
+  const side_=d=>{for(let i=x+d;x>=0&&L[i];i+=d)if(L[i].length)return to(L[i][Math.min(y,L[i].length-1)])},move=d=>{const s=STAGES[x+d];if(v&&s)put_(v,s[0])};
+  const f={j:()=>v&&to(L[x][y+1]),k:()=>v&&to(L[x][y-1]),h:()=>side_(-1),l:()=>side_(1),H:()=>move(-1),L:()=>move(1),Enter:()=>v&&open_(v,false),n:memo,t:boardOff,q:boardOff,Escape:boardOff,
+    D:()=>v&&erase(v),x:async()=>{if(v&&await yes(`「${title(v)}」を一覧から消しますか？\n${v.a.log.length?'やりとりは保存されていて、p でまた開けます。':'まだ始めていないので、残りません。'}`,'外す')){beside_(v);post('/close',{id:v.a.id}).catch(e=>tell(e.message))}}};
+  const g=f[{ArrowDown:'j',ArrowUp:'k',ArrowLeft:'h',ArrowRight:'l'}[k]||k];if(g)g()},true);
 // 選ぶ窓: 打って絞る。Esc で一覧に移ると j k で選べる。もう一度 Esc か q で閉じる
 function picking(e){const L=[...$('#list').querySelectorAll('button')],i=L.indexOf(document.activeElement),inq=document.activeElement==$('#nq'),k=letter(e);
   const go=n=>{e.preventDefault();if(L.length)L[(n+L.length)%L.length].focus()};
@@ -325,21 +604,22 @@ addEventListener('keydown',e=>{if($('#new').classList.contains('on')){if(!e.ctrl
   if(!e.altKey||e.ctrlKey)return;const r=seen(),i=r.indexOf(cur);
   if(e.code=='KeyN'){e.preventDefault();e.shiftKey&&cur?make(proj(cur.a)):openNew()}else if(e.code=='KeyJ'){e.preventDefault();$('#find').value='';next(cur)}
   else if(/^Arrow(Up|Down)$/.test(e.code)&&r.length){e.preventDefault();open_(r[(i+(e.code=='ArrowUp'?-1:1)+r.length)%r.length])}});
-$('#find').oninput=tree;$('#open').onclick=openNew;$('#cfg').onclick=()=>openSet();$('#hide').onclick=()=>side(false);
+for(const k of['hide','open','cfg'])$('#'+k).append(ico(k));$('#bb').append(ico('board'));$('#tb').append(ico('clock'));$('#tb').onclick=timersOn;$('#bb').onclick=()=>{$('#bb').blur();bd?boardOff():boardOn()};$('#find').oninput=tree;$('#open').onclick=openNew;$('#cfg').onclick=()=>openSet();$('#hide').onclick=()=>side(false);
+$('#find').onblur=()=>setTimeout(()=>{if(!$('#find').value&&document.activeElement!=$('#find'))document.body.classList.remove('peek')},200);
 $('#find').onkeydown=e=>{if(e.isComposing||e.keyCode==229)return;if(e.key=='Escape'||e.key=='Enter'){e.preventDefault();e.stopPropagation();/* 開いた先の書きかけを送らない */const h=hits();if(e.key=='Enter'&&h&&!h.length)return;$('#find').value='';tree();const v=e.key=='Enter'&&h?h[0]:cur;if(v)open_(v,false)}};
 
-setInterval(()=>{A.forEach(v=>{v.st.textContent=label(v);works(v)});tree();showPlan()},30000);
+setInterval(()=>{A.forEach(v=>{stat(v);works(v)});tree();showPlan()},30000);
 // 設定ページ: 左に項目、右に中身。アカウントと、mdファイル（決まり・メモリ・スキル）
 let sd=null;const ACC={id:'account',group:'Claude',name:'アカウントとプラン'};
 const dirty=()=>sd&&sd.ta&&sd.ta.value!=sd.text,drop=async()=>!dirty()||await yes('保存していない文があります。捨てますか？','捨てる');
 // , は全体に関わるものだけ、m は今のプロジェクトのものだけを出す
 async function openSet(want){if(sd)return;const mine=want=='mine'&&cur,g=mine?pname(cur.a):'',own=mine?cur.a.folder+'/CLAUDE.md':'';
-  sd={items:mine?[]:[ACC],cur:null,ta:null,text:'',seq:0};$('#set').classList.add('on');document.activeElement.blur();
-  try{const all=await get('/docs');if(!sd)return;sd.items=mine?all.filter(d=>d.group==g&&(d.exists||d.id==own)):[ACC,...all.filter(d=>d.group=='全部に共通'||d.group=='声の入力'),...all.filter(d=>d.group=='なんでも'&&d.exists&&d.name!='CLAUDE.md').map(d=>({...d,group:'いつものメモリ'}))]}catch(e){tell(e.message)}
-  if(sd)await pickSet(mine?own:'account')}
+  sd={items:mine?[]:[IDEA,ACC],cur:null,ta:null,text:'',seq:0};$('#set').classList.add('on');document.activeElement.blur();
+  try{const all=await get('/docs');if(!sd)return;sd.items=mine?all.filter(d=>d.group==g&&(d.exists||d.id==own)):[IDEA,ACC,...all.filter(d=>d.group=='全部に共通'||d.group=='声の入力'),...all.filter(d=>d.group=='home'&&d.exists&&d.name!='CLAUDE.md').map(d=>({...d,group:'いつものメモリ'}))]}catch(e){tell(e.message)}
+  if(sd)await pickSet(mine?own:want=='ideas'?'ideas':'account')}
 function setList(){const o=[];let g='';for(const d of sd.items){if(d.group!=g)o.push(el('h3','',g=d.group));const b=el('button',(d.id==sd.cur?'on':'')+(d.exists===false?' no':''),d.name+(d.exists===false?'（まだない）':''));b.onclick=()=>pickSet(d.id);o.push(b)}
   $('#sl').replaceChildren(...o);const on=$('#sl .on');if(on)on.scrollIntoView({block:'nearest'})}
-async function pickSet(id){if(!await drop()||!sd)return;const n=++sd.seq;sd.cur=id;sd.ta=null;setList();const r=$('#sr');r.replaceChildren();if(id=='account'){showAcc();return}
+async function pickSet(id){if(!await drop()||!sd)return;const n=++sd.seq;sd.cur=id;sd.ta=null;setList();const r=$('#sr');r.replaceChildren();if(id=='account'){showAcc();return}if(id=='ideas'){showIdeas();return}
   let d;try{d=await get('/doc?id='+encodeURIComponent(id))}catch(e){tell(e.message);return}if(!sd||n!=sd.seq)return;
   const h=el('header'),note=el('span','',d.path),ta=el('textarea'),sv=el('button','','保存（w）'),cl=el('button','','閉じる（q）');ta.value=d.text;ta.spellcheck=false;ta.placeholder=id.endsWith('words.txt')?'人の名前や店の名前を、1行に1つ書いてください。声の入力で正しく書かれやすくなります。':'まだありません。書いて保存すると作られます。';
   h.append(note,sv);if(d.kind=='memory'){const x=el('button','','削除（D）');x.onclick=dropDoc;h.append(x)}h.append(cl);r.append(h,ta);Object.assign(sd,{ta,text:d.text,stamp:d.stamp,note,doc:d});sv.onclick=saveDoc;cl.onclick=closeSet}
@@ -362,16 +642,36 @@ addEventListener('keydown',e=>{if(!sd||boxDone)return;const t=document.activeEle
   if(e.ctrlKey&&e.code=='KeyS'){e.preventDefault();e.stopImmediatePropagation();saveDoc();return}
   if(/^(INPUT|TEXTAREA)$/.test(t.tagName)){if(e.key=='Escape'&&!e.isComposing&&e.keyCode!=229){e.preventDefault();t.blur()}e.stopImmediatePropagation();return}
   e.stopImmediatePropagation();if(e.ctrlKey||e.altKey||e.metaKey)return;const go=n=>{const i=sd.items.findIndex(d=>d.id==sd.cur),d=sd.items[i+n];if(d)pickSet(d.id)};
+  if(e.key=='Enter'&&t.tagName=='BUTTON'&&t.closest('#sr'))return;const I=sd.cur=='ideas'&&sd.ideas,ik=I&&I[letter(e)];if(typeof ik=='function'&&(!/^[jk]$/.test(letter(e))||ik())){e.preventDefault();if(!/^[jk]$/.test(letter(e))&&!e.repeat)ik();return}
   const f={j:()=>go(1),k:()=>go(-1),i:()=>sd.ta&&sd.ta.focus(),w:saveDoc,q:closeSet,Escape:closeSet,D:dropDoc}[letter(e)];if(f){e.preventDefault();f()}},true);
+// おすすめ（;）: 受付がためた案を見て、取り入れるか決める。設定ページの1項目として出す
+const IDEA={id:'ideas',group:'via',name:'おすすめの改善'};let ideaN=0,VIAHOME='';
+function ideaMark(n){ideaN=n||0;const c=$('#cfg');c.classList.toggle('new',!!ideaN);c.title=ideaN?`設定（,）　新しいおすすめ ${ideaN}件（;）`:'設定（,）'}
+async function showIdeas(at=0){const s=sd,n=s.seq,r=$('#sr'),h=el('header'),b=el('div'),btn=(t,f)=>{const x=el('button','',t);x.onclick=f;return x};b.id='ideas';
+  let d;try{d=await get('/ideas')}catch(e){d=null}if(sd!=s||n!=s.seq||s.cur!='ideas')return;
+  h.append(el('span','',d&&d.made?'前にまとめた日：'+new Date(d.made*1000).toLocaleDateString('ja-JP'):''));s.ideas=null;
+  if(!d){h.append(btn('閉じる（q）',closeSet));b.append(el('p','','準備中です。作業中の会話が全部終わると、使えるようになります。'));r.replaceChildren(h,b);return}
+  const L=d.ideas,act=async(x,how)=>{if(!x)return;try{if(how=='done'&&x.kind=='直す')await post('/new',{folder:VIAHOME,title:`viaの改善：${x.title}\n${x.how}\n理由：${x.why}`});await post('/ideas',{do:how,id:x.id})}catch(e){tell(e.message)}};
+  const make=()=>{if(!d.busy)post('/ideas',{do:'make'}).catch(e=>tell(e.message))},wipe=async()=>{if(await yes('使い方の記録（回数）を全部消しますか？\nおすすめの案は残ります。','消す'))post('/ideas',{do:'forget'}).catch(e=>tell(e.message))};
+  const few=d.counts.reduce((a,c)=>a+c[1],0)<50;
+  if(!few)h.append(btn(d.busy?'まとめています…':'今まとめる（r）',make));h.append(btn('閉じる（q）',closeSet));
+  if(d.error)b.append(el('p','err',d.error));
+  if(!L.length)b.append(el('p','',d.busy?'使い方を見て、案を考えています。1分ほどかかります。':few?'使い方を数え始めたところです。たまると、ここに案が出ます。':'今は、新しい案はありません。'));
+  const rows=L.map((x,i)=>{const c=el('section'),a=el('div');c.append(el('small','',x.kind=='直す'?'viaを直す':'使い方のコツ'),el('b','',x.title),el('p','',x.how),el('p','why',x.why));a.append(btn(x.kind=='直す'?'ボードに足す（Enter）':'分かった（Enter）',()=>act(x,'done')),btn('要らない（x）',()=>act(x,'no')));c.append(a);c.onmousedown=()=>go(i);return c});
+  let i=Math.min(at,L.length-1);const go=k=>{if(!rows[k])return false;rows[i]&&rows[i].classList.remove('on');i=s.ideas.i=k;rows[k].classList.add('on');rows[k].scrollIntoView({block:'nearest'});return true};
+  s.ideas={i,r:few?null:make,X:wipe,j:()=>go(i+1),k:()=>go(i-1),Enter:()=>act(L[i],'done'),x:()=>act(L[i],'no')};
+  const t=el('details'),dl=el('dl');t.append(el('summary','','記録している回数（この14日）'),el('p','','残すのは回数だけです。打った文・話した内容・会話の名前は残しません。30日で消えます。案を作るときに、この回数をClaudeに渡します。'));for(const[k,c]of d.counts)dl.append(el('dt','',k),el('dd','',c));t.append(dl,btn('記録を消す（X）',wipe));
+  b.append(...rows,t);r.replaceChildren(h,b);go(i)}
 const es=new EventSource('/events?t='+encodeURIComponent(T));
 let offT,mypage=null;es.onopen=()=>{clearTimeout(offT);offT=0;$('#off').style.display='none'};es.onerror=()=>{offT=offT||setTimeout(()=>$('#off').style.display='block',5000)};
 // 画面のファイルが直されたら自分で読み直す。変換中・画像の貼り付け中・窓を開いている間は待つ
 let typing=false,fresh=null;addEventListener('compositionstart',()=>typing=true);addEventListener('compositionend',()=>typing=false);
 function renew(p){if(mypage===null){mypage=p;return}if(p==mypage)return;clearInterval(fresh);fresh=setInterval(()=>{
-  if(typing||boxDone||sd||mic||$('#new').classList.contains('on')||[...A.values()].some(v=>v.imgs.length))return;clearInterval(fresh);
+  if(typing||boxDone||sd||td||nb||!$('#memo').hidden||mic||$('#new').classList.contains('on')||[...A.values()].some(v=>v.imgs.length))return;clearInterval(fresh);
   sessionStorage.keep=JSON.stringify({panes:panes.map(v=>v.a.id),cur:cur&&cur.a.id,ins:ins(),text:[...A].map(([k,v])=>[k,v.ta.value]),unseen:[...A].filter(([,v])=>v.unseen).map(([k])=>k)});location.reload()},300)}
-es.onmessage=m=>{const d=JSON.parse(m.data),v=A.get(d.id);
-  if(d.t=='all'){renew(d.page);plan=d.plan||{};voiceKind=d.voice;commands=d.commands||[];showPlan();const old=JSON.parse(sessionStorage.keep||'null');delete sessionStorage.keep;const uns=new Set(old?old.unseen:[...A].filter(([,w])=>w.unseen).map(([k])=>k));const keep=new Map(old?old.text:[...A].map(([k,w])=>[k,w.ta.value]));const was=old?old.cur:cur&&cur.a.id;const wp=old?old.panes||[]:panes.length?panes.map(v=>v.a.id):JSON.parse(localStorage.panes||'[]');cur=null;panes=[];A.clear();$('#cols').replaceChildren();d.agents.forEach(a=>{const w=build(a);w.ta.value=keep.get(a.id)||'';w.unseen=uns.has(a.id)});panes=wp.filter(k=>A.has(k)).map(k=>A.get(k));panes.forEach(v=>v.fresh=true);if(panes.length)cur=panes[0];A.has(was)?open_(A.get(was),old?old.ins:ins()):cur?open_(cur,false):A.size?next(null):openNew();tree()}
-  else if(d.t=='plan'){plan=d.plan;showPlan();if(sd&&sd.cur=='account')showAcc()}else if(d.t=='commands')commands=d.commands;else if(d.t=='account'){if(sd&&sd.cur=='account')showAcc()}else if(d.t=='page')renew(d.page);else if(d.t=='add')build(d.agent);else if(d.t=='head')head(d.agent);else if(d.t=='log'&&v){v.a.log.push(d.entry);line(v,d.entry);paint(v)}else if(d.t=='live'&&v)live(v,d.text);
-  else if(d.t=='del'&&v){v.c.remove();A.delete(d.id);const pi=panes.indexOf(v);if(pi>=0)unpane(pi);if(cur==v)cur=null;if(!cur&&panes.length)open_(panes[Math.max(pi-1,0)],false);else if(pi>=0)cols();tree();if(!A.size)openNew();else if(!cur)next(null)}};
+es.onmessage=m=>{hold=true;try{got(JSON.parse(m.data))}finally{hold=false}};
+function got(d){const v=A.get(d.id);
+  if(d.t=='all'){if(nb)noteAdd();renew(d.page);plan=d.plan||{};VIAHOME=d.home||'';ideaMark(d.ideas);voiceKind=d.voice;commands=d.commands||[];timers=d.timers||null;if(td)timers?timerList():timersOff();showPlan();const old=JSON.parse(sessionStorage.keep||'null');delete sessionStorage.keep;const uns=new Set(old?old.unseen:[...A].filter(([,w])=>w.unseen).map(([k])=>k));const keep=new Map(old?old.text:[...A].map(([k,w])=>[k,w.ta.value]));const was=old?old.cur:cur&&cur.a.id;const wp=old?old.panes||[]:panes.length?panes.map(v=>v.a.id):JSON.parse(localStorage.panes||'[]');cur=null;panes=[];A.clear();$('#cols').replaceChildren();d.agents.forEach(a=>{const w=build(a);w.ta.value=keep.get(a.id)||w.ta.value;w.unseen=uns.has(a.id)});panes=wp.filter(k=>A.has(k)).map(k=>A.get(k));panes.forEach(v=>v.fresh=true);if(panes.length)cur=panes[0];A.has(was)?open_(A.get(was),old?old.ins:ins()):cur?open_(cur,false):A.size?next(null):openNew();tree();if(sessionStorage.board)boardOn()}
+  else if(d.t=='plan'){plan=d.plan;showPlan();if(sd&&sd.cur=='account')showAcc()}else if(d.t=='timers'){timers=d.timers;timerList()}else if(d.t=='commands')commands=d.commands;else if(d.t=='ideas'){ideaMark(d.n);if(sd&&sd.cur=='ideas')showIdeas(sd.ideas?sd.ideas.i:0)}else if(d.t=='account'){if(sd&&sd.cur=='account')showAcc()}else if(d.t=='page')renew(d.page);else if(d.t=='add')build(d.agent);else if(d.t=='head'){head(d.agent);if(d.agent.timer)timerList()}else if(d.t=='log'&&v){v.a.log.push(d.entry);line(v,d.entry);paint(v)}else if(d.t=='live'&&v)live(v,d.text);
+  else if(d.t=='del'&&v){v.c.remove();A.delete(d.id);const pi=panes.indexOf(v);if(pi>=0)unpane(pi);if(cur==v)cur=null;if(!cur&&panes.length)open_(panes[Math.max(pi-1,0)],false);else if(pi>=0)cols();tree();if(!A.size)openNew();else if(!cur)next(null)}}
 </script></html>
