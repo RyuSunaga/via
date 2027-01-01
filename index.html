@@ -256,7 +256,7 @@ const KEYS=[['v','声で入力する。もう一度 v で止める',()=>voice()]
   ['gg','一番上の会話へ',()=>open_(seen()[0],false)],['G','一番下の会話へ',()=>open_(seen().at(-1),false)],
   ['d','やりとりを下へ送る',()=>scroll(1)],['u','やりとりを上へ戻す',()=>scroll(-1)],
   ['n','このプロジェクトで新しい会話',()=>cur&&make(proj(cur.a))],['o','プロジェクトを開く',()=>openNew()],['p','このプロジェクトの以前の会話',()=>cur&&openPast(proj(cur.a))],
-  ['m','このプロジェクトの CLAUDE.md を開く',()=>openSet('mine')],[',','設定（アカウント・mdファイル）',()=>openSet()],['b','左の一覧を隠す・出す',()=>side(document.body.classList.contains('wide'))],
+  ['m','このプロジェクトの決まり（CLAUDE.md）とメモリ',()=>openSet('mine')],[',','設定（アカウント・全部に共通の決まり・いつものメモリ）',()=>openSet()],['b','左の一覧を隠す・出す',()=>side(document.body.classList.contains('wide'))],
   ['s','作業を止める',async()=>{const v=cur;if(v&&/^(run|ask)$/.test(v.a.status)&&await yes('この作業を止めますか？','止める'))post('/stop',{id:v.a.id})}],
   ['D','会話を削除する（ゴミ箱に入れる）',()=>cur&&erase(cur)],['x','会話を一覧から消す（やりとりは保存されていて、p でまた開ける）',async()=>{const v=cur;if(v&&await yes(`「${title(v)}」を一覧から消しますか？\nやりとりは保存されていて、p でまた開けます。`,'外す'))post('/close',{id:v.a.id})}],['?','このキー一覧',()=>$('#help').classList.toggle('on')]];
 KEYS.forEach(([k,t])=>{const d=el('div');d.append(el('b','',k),el('span','',t));$('#help>div').append(d)});$('#help').onclick=()=>$('#help').classList.remove('on');
@@ -307,9 +307,11 @@ setInterval(()=>{A.forEach(v=>v.st.textContent=label(v));tree();showPlan()},3000
 // 設定ページ: 左に項目、右に中身。アカウントと、mdファイル（決まり・メモリ・スキル）
 let sd=null;const ACC={id:'account',group:'Claude',name:'アカウントとプラン'};
 const dirty=()=>sd&&sd.ta&&sd.ta.value!=sd.text,drop=async()=>!dirty()||await yes('保存していない文があります。捨てますか？','捨てる');
-async function openSet(want){if(sd)return;sd={items:[ACC],cur:null,ta:null,text:'',seq:0};$('#set').classList.add('on');document.activeElement.blur();
-  try{const mine=cur?cur.a.folder+'/CLAUDE.md':'';sd.items=[ACC,...(await get('/docs')).filter(d=>d.exists||d.id==mine||d.group=='全部に共通'||d.group=='声の入力')]}catch(e){tell(e.message)}
-  if(sd)await pickSet(want=='mine'&&cur?cur.a.folder+'/CLAUDE.md':want||'account')}
+// , は全体に関わるものだけ、m は今のプロジェクトのものだけを出す
+async function openSet(want){if(sd)return;const mine=want=='mine'&&cur,g=mine?pname(cur.a):'',own=mine?cur.a.folder+'/CLAUDE.md':'';
+  sd={items:mine?[]:[ACC],cur:null,ta:null,text:'',seq:0};$('#set').classList.add('on');document.activeElement.blur();
+  try{const all=await get('/docs');if(!sd)return;sd.items=mine?all.filter(d=>d.group==g&&(d.exists||d.id==own)):[ACC,...all.filter(d=>d.group=='全部に共通'||d.group=='声の入力'),...all.filter(d=>d.group=='なんでも'&&d.exists&&d.name!='CLAUDE.md').map(d=>({...d,group:'いつものメモリ'}))]}catch(e){tell(e.message)}
+  if(sd)await pickSet(mine?own:'account')}
 function setList(){const o=[];let g='';for(const d of sd.items){if(d.group!=g)o.push(el('h3','',g=d.group));const b=el('button',(d.id==sd.cur?'on':'')+(d.exists===false?' no':''),d.name+(d.exists===false?'（まだない）':''));b.onclick=()=>pickSet(d.id);o.push(b)}
   $('#sl').replaceChildren(...o);const on=$('#sl .on');if(on)on.scrollIntoView({block:'nearest'})}
 async function pickSet(id){if(!await drop()||!sd)return;const n=++sd.seq;sd.cur=id;sd.ta=null;setList();const r=$('#sr');r.replaceChildren();if(id=='account'){showAcc();return}

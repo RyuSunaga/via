@@ -359,9 +359,6 @@ def documents():
         for f in sorted(mem.glob("*.md"), key=lambda f: (f.name != "MEMORY.md", f.name)):
             out.append((name, "メモリの目次" if f.name == "MEMORY.md" else "メモリ：" + names.get(f.name, f.stem), f,
                         "" if f.name == "MEMORY.md" else "memory"))
-    for f in sorted((HOME / ".claude/skills").glob("*/SKILL.md")):
-        if f.parent.name[0] != ".":
-            out.append(("スキル", f.parent.name, f, ""))
     return [{"id": str(f), "group": g, "name": n, "path": str(f).replace(str(HOME), "~", 1), "exists": f.exists(),
              "kind": k} for g, n, f, k in out]
 
