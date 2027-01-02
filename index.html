@@ -518,7 +518,7 @@ async function voice(){if(mic){if(!mic.work)mic.stop();return}if(!cur)return;tra
   const rec=new MediaRecorder(st),parts=[];rec.ondataavailable=e=>parts.push(e.data);
   rec.onstop=async()=>{st.getTracks().forEach(t=>t.stop());clearTimeout(lim);me.work=true;show();
     try{const c=new AudioContext({sampleRate:16000}),x=(await c.decodeAudioData(await new Blob(parts).arrayBuffer())).getChannelData(0);c.close();
-      const vol=loud(x);if(vol<.0015){end('声が聞こえませんでした。マイクの音量（Ubuntuの設定 → サウンド → 入力）を上げて、もう一度お試しください。','quiet '+vol.toFixed(5));return}
+      const vol=loud(x);if(vol<.0015){end('声が聞こえませんでした。マイクの音量（パソコンの設定の、音の入力）を上げて、もう一度お試しください。','quiet '+vol.toFixed(5));return}
       const up=Math.min(.12/vol,40);if(up>1)for(let i=0;i<x.length;i++)x[i]*=up; // 小さい声は大きくしてから渡す
       const r=await fetch('/voice',{method:'POST',headers:{'X-Token':T},body:wav(x)}),d=await r.json();if(!r.ok)throw Error(d.error);
       if(d.text){if(note==pd)padDay();const t=note?note.ta:v.ta,b=t.value;t.value=b+(b&&!/\s$/.test(b)?note==pd?'\n':' ':'')+d.text;t.scrollTop=1e9;if(note==pd)padSoon();if(td&&note==td.f)timerRead()}end(d.text?'':'言葉を聞き取れませんでした。',(d.text?'text ':'no text ')+vol.toFixed(5));if(d.text&&me.after)me.after()}

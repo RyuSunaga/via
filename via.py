@@ -1264,7 +1264,8 @@ def shot_dirs():
         r = subprocess.run(["defaults", "read", "com.apple.screencapture", "location"], capture_output=True, text=True).stdout.strip()
         return [Path(r).expanduser() if r else HOME / "Desktop"]
     pics = subprocess.run(["xdg-user-dir", "PICTURES"], capture_output=True, text=True).stdout.strip() if shutil.which("xdg-user-dir") else ""
-    return [Path(pics or HOME / "Pictures") / n for n in ("Screenshots", "スクリーンショット")]
+    own = [Path(v).expanduser() for k in ("OMASNAP_SCREENSHOT_DIR", "OMARCHY_SCREENSHOT_DIR") if (v := os.environ.get(k))]  # Omarchyで変えた場所
+    return list(dict.fromkeys(own + [Path(p) / n for p in (pics or HOME / "Pictures", HOME / "Pictures") for n in ("Screenshots", "スクリーンショット")]))
 
 
 def shots():
@@ -1578,7 +1579,7 @@ class Web(BaseHTTPRequestHandler):
             f = next((f for f in shots() if f.name == b.get("name", f.name)), None)
             if not f:
                 raise ValueError("スクショが見つかりません。" + ("⌘⇧3（画面全体）か ⌘⇧4（選んだ所）で撮れます。撮ってもこう出るなら、システム設定でデスクトップを見る許可を出してください"
-                                                                  if MAC else "Shift+PrtSc（画面全体）か Alt+PrtSc（今の窓）で撮れます"))
+                                                                  if MAC else "PrtSc で撮れます" if shutil.which("omarchy") else "Shift+PrtSc（画面全体）か Alt+PrtSc（今の窓）で撮れます"))
             return image(f)
         if path == "/site":
             return open_site(b["target"])

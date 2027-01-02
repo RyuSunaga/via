@@ -8,7 +8,7 @@ Claude Code を、Vim風のキーと声で動かす画面です。会話をい�
 - 状態が色で分かる：作業中は青、判断待ちは赤、完了は緑
 - 5時間の枠を使い切って止まった会話は、枠が戻ると自動で続く
 - 完了と判断待ちを、パソコンの通知で知らせる
-- 声の入力は、Ubuntuではパソコンの中のWhisperで文字にする（声を外に送らない）
+- 声の入力は、UbuntuとOmarchyではパソコンの中のWhisperで文字にする（声を外に送らない）
 - 動いているスキルや、手分けしている作業が見える
 - 長い仕事は、全部の工程と「今ここ」、だれが何をしているかが見える
 - 質問に番号で答える。次に言いそうなことを `Tab` で入れる
@@ -17,9 +17,9 @@ Claude Code を、Vim風のキーと声で動かす画面です。会話をい�
 
 ## 入れ方と使い方
 
-**[使い方.md](使い方.md)** に、[Linux](使い方.md#linux)・[Mac](使い方.md#mac)・[Windows](使い方.md#windows) の入れ方と、最初の使い方をまとめています。
+**[使い方.md](使い方.md)** に、[Linux](使い方.md#linux)・[Omarchy](使い方.md#omarchy)・[Mac](使い方.md#mac)・[Windows](使い方.md#windows) の入れ方と、最初の使い方をまとめています。
 
-必要なものは、Claude Code（ログイン済み）、Google Chrome、Python 3.9以上、git です。Windows では WSL2 の中で動かします。MacとWindowsは、まだ実機で試していません。
+必要なものは、Claude Code（ログイン済み）、Google Chrome、Python 3.9以上、git です。Windows では WSL2 の中で動かします。Omarchy・Mac・Windowsは、まだ実機で試していません。
 
 LinuxとMacは、これで入ります。
 
