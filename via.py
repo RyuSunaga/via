@@ -5,7 +5,7 @@
   via.py stop   裏で動いているものを止める
   via.py install  アプリ一覧とデスクトップにボタンを作る
 """
-import base64, calendar, hashlib, http.client, io, json, mimetypes, os, plistlib, queue, re, secrets, shlex, shutil, signal, socket, socketserver, subprocess, sys, threading, time, unicodedata, urllib.request, uuid, wave
+import base64, calendar, hashlib, html, http.client, io, json, mimetypes, os, plistlib, queue, re, secrets, shlex, shutil, signal, socket, socketserver, subprocess, sys, threading, time, unicodedata, urllib.request, uuid, wave
 from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -346,6 +346,15 @@ def save():
         tmp.replace(DATA / "state.json")
 
 
+def order():
+    """左の一覧で上に出すプロジェクトの名前。order.txt に1行に1つ、上から順に書く"""
+    try:
+        # Macは「プ」を「フ」と「゜」に分けて書くことがあるので、形をそろえて比べる
+        return [unicodedata.normalize("NFC", s.strip()) for s in (DATA / "order.txt").read_text().splitlines() if s.strip()]
+    except FileNotFoundError:
+        return []
+
+
 def pick(name):
     if "/" in name or name.startswith("."):
         raise ValueError("その名前は使えません")
@@ -475,6 +484,15 @@ account = Account()
 # 質問を文章で書かれると選べないので、選択肢の出る道具で聞いてもらう
 ASK_RULE = ("ユーザーに選んでもらう質問や、いくつかの質問への答えが必要なときは、文章で聞かずに AskUserQuestion ツールを使ってください。"
             "画面に選択肢が出て、番号で答えられます。聞かなくても決められることは、聞かずに進めてください。")
+# 長い仕事の進み具合。Claudeが返事に書いた工程を読み取って、入力欄の上に出す（返事からは消す）
+STEP_RULE = ("3つ以上の工程がある仕事や、エージェントに手分けする仕事では、始める前に、完成までの全部の工程を次の形で返事に書いてください。\n"
+             "```工程\n✓ 終わった工程\n▶ 今の工程\n・ これからの工程\n```\n"
+             "工程は3〜7個、1つ15字くらいで、ユーザーに分かる言葉にします。工程が進んだら、次の作業を始める前に、全部の工程を同じ形で書き直します。"
+             "工程の名前は途中で変えません。全部終わったら、全部を ✓ にして書きます。"
+             "これは画面が読み取って別の場所に出すので、同じ内容を表や文章でくり返さないでください。短い質問や、すぐ終わる仕事には書きません。\n"
+             "エージェントを動かすときは、description を「係の名前：していること」の形の日本語にしてください（例：写真係：写真を切り出す）。")
+STEPS = re.compile(r"```工程[^\n]*\n(.*?)(?:```|\Z)", re.S)
+VIDEO, PICTURE = (".mp4", ".mov", ".m4v", ".webm"), (".png", ".jpg", ".jpeg", ".webp", ".gif")  # 横に出せる動画と画像
 SKIP = {"node_modules", "__pycache__", "wp-local", "vendor", "dist", "venv"}
 
 
@@ -566,9 +584,10 @@ RESUME = "5時間の枠が戻りました。枠切れで止まる前の、指示
 class Agent:
     def __init__(self, name, folder, id=None, session=None, log=None, cwd=None, title=None,
                  status="idle", since=None, model=None, context=None,
-                 used=None, stage=None, timer=None, want=None, resume=None, **_):
+                 used=None, stage=None, timer=None, want=None, resume=None, named=None, steps=None, **_):
         self.id, self.name, self.folder = id or uuid.uuid4().hex[:8], name, folder
         self.session, self.log, self.title = session, log or [], title
+        self.named = named  # 題名を付けてから、何回返事が終わったか。まだ付けていなければ None
         self.doing, self.live, self.asks = "", "", []
         # 状態: idle まだ / run 作業中 / ask・wait・fail 判断待ち（wait は質問で終わった、fail は途中で止まった）/ done・stop 完了（stop は自分で止めた）
         # rest は、5時間の枠切れで止まった。枠が戻る時刻（resume）に、自動で続きを始める
@@ -580,6 +599,9 @@ class Agent:
         self.since, self.shown, self.halted = since or time.time(), self.status, False
         # いま動いているもの。skills はこの番で使っているスキル、helpers は手分け中のClaude、tasks は裏で動くもの
         self.skills, self.helpers, self.tasks, self.parked = [], {}, {}, False
+        # 工程。mark は done 済み / now 今 / todo これから。who はその工程で動いた係で、how は run 作業中 / done 終わった / stop 途中で止まった
+        self.steps = steps or []
+        self.crew()
         self.suggest = ""  # 次に言いそうなこと（Claude Codeが考えてくれる）
         self.used = used or []  # この会話で使ったスキル
         # ボードの段階: todo これから / doing 進行中 / reply 返事待ち / check 確認 / closed 済み。済みにするのは人だけで、ほかは自分で移る
@@ -606,13 +628,51 @@ class Agent:
         return {"id": self.id, "name": self.name, "folder": self.folder,
                 "project": "" if self.folder == str(HOME) else Path(self.folder).name, "session": self.session, "cwd": self.cwd, "title": self.title,
                 "model": self.model, "want": self.want, "context": self.context, "work": self.work(), "used": self.used, "suggest": self.suggest, "stage": self.stage, "timer": self.timer,
-                "status": "ask" if self.asks else self.status, "since": self.since, "doing": self.doing, "resume": self.resume,
+                "status": "ask" if self.asks else self.status, "since": self.since, "doing": self.doing, "resume": self.resume, "steps": self.steps,
                 "ask": self.asks[0] if self.asks else None}
 
     def work(self):
         mine = {t.get("tool") for t in self.tasks.values()}
         return [{"kind": "スキル", "name": s} for s in self.skills] + \
                [h for k, h in self.helpers.items() if k not in mine] + list(self.tasks.values())
+
+    def plan_steps(self, text):
+        """返事の中の工程を読み取り、それを除いた返事を返す。前に動いた係は、同じ名前の工程に残す"""
+        found = STEPS.findall(text)
+        if not found:
+            return text
+        old, new = {s["name"]: s["who"] for s in self.steps}, []
+        for row in found[-1].splitlines():
+            m = re.match(r"\s*([✓✔▶►・])\ufe0e?\ufe0f?\s*(.+)", row)
+            if m:
+                name = m[2].strip()[:60]
+                new.append({"name": name, "mark": "done" if m[1] in "✓✔" else "todo" if m[1] == "・" else "now", "who": old.pop(name, [])})
+        if new:
+            left = [w for who in old.values() for w in who]  # 名前の変わった工程の係も、消さずに今の工程へ
+            at = next((s for s in new if s["mark"] == "now"), new[-1])
+            at["who"] = left + at["who"]
+            self.steps = new[:12]
+            self.changed()
+            save()
+        return STEPS.sub("", text).strip()
+
+    def join(self, id, text):
+        """動き始めた係を、今の工程に入れる"""
+        at = next((s for s in self.steps if s["mark"] == "now"), None)
+        if at:
+            name, _, job = text.replace(":", "：", 1).partition("：")
+            at["who"].append({"id": id, "full": text, "name": name.strip() if job else "係", "job": (job or name).strip(),
+                              "since": time.time(), "end": None, "how": "run"})
+
+    def crew(self):
+        """工程の係が、まだ動いているかを確かめる"""
+        tools, names = {t.get("tool") for t in self.tasks.values()}, {t["name"] for t in self.tasks.values() if not t.get("tool")}
+        for w in (w for s in self.steps for w in s["who"]):
+            if w["id"] in self.helpers or w["id"] in tools or w["full"] in names and w["how"] == "run":
+                w["how"], w["end"] = "run", None
+                w["now"] = next((t.get("now", "") for t in self.tasks.values() if t.get("tool") == w["id"]), self.helpers.get(w["id"], {}).get("now", ""))
+            elif w["how"] == "run":
+                w["how"], w["end"], w["now"] = "done" if self.status == "run" and not self.halted else "stop", time.time(), ""
 
     def skill(self, name):
         if name and name not in self.skills:
@@ -631,9 +691,10 @@ class Agent:
         return any(t["kind"] == "手分け" for t in self.tasks.values())
 
     def full(self):
-        return {**self.head(), "log": self.log, "live": self.live}
+        return {**self.head(), "log": self.log, "live": self.live, "named": self.named}
 
     def changed(self):
+        self.crew()
         now = "ask" if self.asks else self.status
         if now != self.shown:
             usage.moved(self.shown, now, self.since)
@@ -663,7 +724,7 @@ class Agent:
     def start(self):
         cmd = [CLAUDE, "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
                "--include-partial-messages", "--permission-prompt-tool", "stdio", "--permission-mode", "auto", "--prompt-suggestions", "true"]
-        extra = ASK_RULE + ("\n\n" + TIMER_RULE if self.timer else "")
+        extra = ASK_RULE + "\n\n" + STEP_RULE + ("\n\n" + TIMER_RULE if self.timer else "")
         if self.cwd != self.folder:
             extra += f"\n\nこの仕事の作業フォルダは {self.folder} です。指定がなければここで作業してください。"
             rules = Path(self.folder) / "CLAUDE.md"
@@ -691,6 +752,20 @@ class Agent:
         """Claude Code自身に情報を聞く（会話の量は増えない）。答えは handle の control_response に届く"""
         self.write({"type": "control_request", "request_id": f"{name}-{uuid.uuid4().hex}",
                     "request": {"subtype": subtype, **more}})
+
+    def name_it(self):
+        """話の中身に合った題名を、Claude Codeに付けてもらう。軽いモデルが短い抜き書きだけを読むので、会話の記憶は増えない。
+        最初の返事のあとと、そのあと返事3回ごと。予約の会話は、毎回同じ名前で見分けるので付けない"""
+        if self.timer:
+            return
+        self.named = None if self.named is None else self.named + 1
+        mine = [e["text"][:300] for e in self.log if e["who"] == "me" and e["text"] != RESUME]
+        if not mine or self.named is not None and self.named < 3:
+            return
+        last = next((e["text"][:300] for e in reversed(self.log) if e["who"] == "claude"), "")
+        # persist を True にすると、前に付けた題名がそのまま返り、話題が変わっても直らない
+        self.ask_claude("title", "generate_session_title", persist=False,
+                        description="\n\n".join(["日本語の題名にする。", *mine[-3:], last]))
 
     def command(self, text):
         """viaが受け持つ命令（/model・/clear）なら動かして、画面に出す言葉を返す。ほかの文なら None"""
@@ -724,7 +799,8 @@ class Agent:
             raise ValueError("作業中・判断待ちの間は消せません。c で止めてから、もう一度送ってください")
         self.close()
         self.proc, self.session, self.log, self.title, self.context = None, None, [], None, None
-        self.doing, self.live, self.suggest, self.used = "", "", "", []
+        self.named = None
+        self.doing, self.live, self.suggest, self.used, self.steps = "", "", "", [], []
         self.skills, self.helpers, self.tasks, self.parked = [], {}, {}, False
         self.status, self.resume = "idle", None
         self.shown = "idle"
@@ -747,6 +823,8 @@ class Agent:
             self.write({"type": "user", "message": {"role": "user", "content": content}})
             self.status, self.doing, self.halted, self.suggest = "run", "考えています", False, ""
             self.resume = self.hit = None
+            if all(s["mark"] == "done" for s in self.steps):  # 全部終わった工程は、次の指示でしまう
+                self.steps = []
             m = re.match(r"/(\S+)", text)
             if m and any(c["name"] == m.group(1) and c["skill"] for c in commands):
                 self.skill(m.group(1))
@@ -846,6 +924,10 @@ class Agent:
                     set_plan(windows={**plan.get("windows", {}), self.model: got["maxTokens"]})
                 self.changed()
                 save()
+            elif name == "title" and str(got.get("title") or "").strip():
+                self.title, self.named = str(got["title"]).strip()[:60], 0
+                self.changed()
+                save()
         elif t == "control_response" and d["response"].get("request_id", "").startswith("model-"):
             self.want = None
             self.add("err", f"モデルを変えられませんでした：{d['response'].get('error') or ''}")
@@ -867,7 +949,9 @@ class Agent:
             for b in d["message"]["content"]:
                 if b["type"] == "text" and b["text"].strip():
                     self.live = ""
-                    self.add("claude", b["text"])
+                    text = self.plan_steps(b["text"])
+                    if text:
+                        self.add("claude", text)
                 elif b["type"] == "tool_use":
                     self.doing = TOOLS.get(b["name"], "作業中")
                     if b["name"] == "Skill":
@@ -875,6 +959,7 @@ class Agent:
                     elif b["name"] in ("Agent", "Task"):
                         self.helpers[b["id"]] = {"kind": "手分け", "name": b["input"].get("description") or "作業",
                                                  "since": time.time()}
+                        self.join(b["id"], self.helpers[b["id"]]["name"])
                     self.changed()
         elif t == "user" and not d.get("parent_tool_use_id") and isinstance(d["message"]["content"], list):
             ended = [self.helpers.pop(b.get("tool_use_id"), None) for b in d["message"]["content"]]
@@ -899,6 +984,11 @@ class Agent:
                 item["tool"] = d.get("tool_use_id")
                 if d["subtype"] == "task_progress":
                     item["now"] = TOOLS.get(d.get("last_tool_name"), "作業中")
+                self.changed()
+        elif t == "system" and d.get("subtype") == "task_notification":
+            if d.get("status") in ("failed", "stopped", "killed"):
+                for w in (w for s in self.steps for w in s["who"] if w["id"] == d.get("tool_use_id")):
+                    w["how"], w["end"], w["now"] = "stop", time.time(), ""
                 self.changed()
         elif t == "control_request" and d["request"].get("subtype") == "can_use_tool":
             r = d["request"]
@@ -931,6 +1021,8 @@ class Agent:
             self.halted, self.doing = False, ""
             try:
                 self.ask_claude("context", "get_context_usage")
+                if self.status in ("done", "wait"):
+                    self.name_it()
             except OSError:  # もう終了していたら、前の値のまま
                 pass
             self.changed()
@@ -1164,6 +1256,57 @@ def online():
         return False
 
 
+def shot_dirs():
+    """パソコンのスクショが保存されるフォルダ"""
+    if d := os.environ.get("VIA_SHOTS"):
+        return [Path(d)]
+    if MAC:
+        r = subprocess.run(["defaults", "read", "com.apple.screencapture", "location"], capture_output=True, text=True).stdout.strip()
+        return [Path(r).expanduser() if r else HOME / "Desktop"]
+    pics = subprocess.run(["xdg-user-dir", "PICTURES"], capture_output=True, text=True).stdout.strip() if shutil.which("xdg-user-dir") else ""
+    return [Path(pics or HOME / "Pictures") / n for n in ("Screenshots", "スクリーンショット")]
+
+
+def shots():
+    """スクショのファイル。新しいものから"""
+    hits = []
+    for d in shot_places:
+        try:
+            hits += [(f.stat().st_mtime, f) for f in d.iterdir() if f.suffix.lower() == ".png" and f.name[0] != "."
+                     and (not MAC or re.match(r"Screen ?shot|スクリーンショット", unicodedata.normalize("NFC", f.name), re.I))]
+        except OSError:
+            pass
+    return [f for _, f in sorted(hits, reverse=True)]
+
+
+def image(f):
+    return {"type": "image/png", "data": base64.b64encode(f.read_bytes()).decode()}
+
+
+shot_places = []
+
+
+def watch_shots():
+    """スクショが撮られたら画面に知らせる。画面は、今の会話に付ける（送るのは本人が Enter を押したとき）"""
+    try:
+        shot_places[:] = shot_dirs()
+    except OSError:
+        return
+    old = set(shots())
+    while True:
+        time.sleep(0.7)
+        now = shots()
+        for f in reversed(now):
+            try:
+                if f in old or time.time() - f.stat().st_mtime < 0.3:  # 書いている途中は待つ
+                    continue
+                old.add(f)
+                if time.time() - f.stat().st_mtime < 60 and listeners:
+                    emit({"t": "shot", "name": f.name})
+            except OSError:
+                pass
+
+
 def tick():
     """時刻が来た予約と、枠が戻った会話を動かす。パソコンが切れていて過ぎた分は、何回分でも、ついたときに1回だけ"""
     while True:
@@ -1296,7 +1439,7 @@ class Web(BaseHTTPRequestHandler):
         q = queue.Queue()
         with lock:
             q.put({"t": "all", "page": f"{page()}.{START}",  # 受付が入れ替わったときも、画面を読み直させる
-                    "plan": plan, "voice": whisper.kind(), "ideas": usage.fresh(),
+                    "plan": plan, "voice": whisper.kind(), "ideas": usage.fresh(), "order": order(),
                     "home": HERE.name if HERE.parent in ROOTS else "", "commands": commands, "models": models, "timers": timers, "agents": [a.full() for a in agents.values()]})
             listeners.append(q)
         try:
@@ -1431,6 +1574,12 @@ class Web(BaseHTTPRequestHandler):
             else:
                 usage.close(b["id"], b["do"])
             return
+        if path == "/shot":  # name ならその名前のスクショ、なければ一番新しいスクショ
+            f = next((f for f in shots() if f.name == b.get("name", f.name)), None)
+            if not f:
+                raise ValueError("スクショが見つかりません。" + ("⌘⇧3（画面全体）か ⌘⇧4（選んだ所）で撮れます。撮ってもこう出るなら、システム設定でデスクトップを見る許可を出してください"
+                                                                  if MAC else "Shift+PrtSc（画面全体）か Alt+PrtSc（今の窓）で撮れます"))
+            return image(f)
         if path == "/site":
             return open_site(b["target"])
         a = agents[b["id"]]
@@ -1483,20 +1632,21 @@ site_server = None
 
 
 def find_pages(agent, limit=300):
-    """横に出せるHTMLファイル。新しく直したものから"""
-    hits = []
+    """横に出せるHTML・動画・画像。新しく直したものから。画像は多いので、分けて数える"""
+    hits, pics = [], []
     for top in ROOTS if agent.folder == str(HOME) else [Path(agent.folder)]:
         for here, dirs, files in os.walk(top):
             dirs[:] = [d for d in dirs if d[0] != "." and d not in SKIP - {"dist"}]
             for name in files:
                 f = Path(here, name)
-                if name[0] != "." and f.suffix.lower() in (".html", ".htm") and f.is_file():
-                    hits.append((f.stat().st_mtime, str(f), str(f.relative_to(top))))
-    return [{"target": t, "name": n, "time": m} for m, t, n in sorted(hits, reverse=True)[:limit]]
+                end = f.suffix.lower()
+                if name[0] != "." and end in (".html", ".htm", *VIDEO, *PICTURE) and f.is_file():
+                    (pics if end in PICTURE else hits).append((f.stat().st_mtime, str(f), str(f.relative_to(top)), "picture" if end in PICTURE else "video" if end in VIDEO else "page"))
+    return [{"target": t, "name": n, "time": m, "kind": k} for m, t, n, k in sorted(hits, reverse=True)[:limit] + sorted(pics, reverse=True)[:limit * 2]]
 
 
 def open_site(target):
-    """サイトを横に出す準備。target は、プロジェクトの中のHTMLファイルか、このパソコンで動いているサイトのURL"""
+    """サイトを横に出す準備。target は、プロジェクトの中のHTML・動画・画像か、このパソコンで動いているサイトのURL"""
     if not site_server:
         raise ValueError(f"サイトを出す入口（{SITE_PORT}番）を、ほかのソフトが使っています")
     if re.match(r"https?://", target):
@@ -1509,9 +1659,9 @@ def open_site(target):
         f = Path(target).resolve()
         top = next((r.resolve() / f.relative_to(r.resolve()).parts[0] for r in ROOTS
                     if f.is_relative_to(r.resolve()) and len(f.relative_to(r.resolve()).parts) > 1), None)
-        if not top or not f.is_file() or f.suffix.lower() not in (".html", ".htm"):
+        if not top or not f.is_file() or f.suffix.lower() not in (".html", ".htm", *VIDEO, *PICTURE):
             raise ValueError("そのページは見つかりません")
-        site, at = {"top": top, "base": f.parent, "seen": set()}, "/" + quote(str(f.relative_to(top)))
+        site, at = {"top": top, "base": f.parent, "seen": set()}, ("/__via/view/" if f.suffix.lower() in VIDEO + PICTURE else "/") + quote(str(f.relative_to(top)))
         key = str(f.parent)
     name = "s" + hashlib.sha256(f"{TOKEN} {key}".encode()).hexdigest()[:32]
     with lock:
@@ -1543,6 +1693,8 @@ class Site(BaseHTTPRequestHandler):
             path = unquote(urlparse(self.path).path)
             if not site:
                 self.give(404, b"", "text/plain")
+            elif path.startswith("/__via/view/") and "top" in site:
+                self.view(path[12:])
             elif path == "/__via/pick.js":
                 self.give(200, (HERE / "pick.js").read_bytes(), "text/javascript; charset=utf-8")
             elif path == "/__via/new":
@@ -1557,10 +1709,19 @@ class Site(BaseHTTPRequestHandler):
 
     do_GET = do_HEAD = do_POST = do_PUT = do_PATCH = do_DELETE = do_OPTIONS = handle_any
 
+    def view(self, path):
+        """動画か画像を1つだけ出すページ。コメントの付け方や動かし方は pick.js が受け持つ"""
+        name, src = html.escape(path.rpartition("/")[2]), html.escape("/" + quote(path))
+        tag = f'<video src="{src}" controls loop playsinline data-via></video>' if Path(path).suffix.lower() in VIDEO else f'<img src="{src}" alt="" data-via>'
+        self.give(200, (f"<!doctype html><html><head><meta charset=utf-8><title>{name}</title><style>html,body{{margin:0;height:100%;background:#000;color:#ddd5c4;font:14px/1.7 sans-serif}}"
+                        "body{display:flex;align-items:center;justify-content:center}video,img{max-width:100%;max-height:100vh;outline:0}</style></head>"
+                        f"<body>{tag}</body></html>").encode(), "text/html; charset=utf-8")
+
     def newer(self, site, since):
         for f in list(site.get("seen", ())):
             try:
-                if since < f.stat().st_mtime_ns < time.time_ns() - 300_000_000:  # 書いている途中は待つ
+                quiet = 2_000_000_000 if f.suffix.lower() in VIDEO else 300_000_000  # 書いている途中は待つ。動画は書き出しに時間がかかる
+                if since < f.stat().st_mtime_ns < time.time_ns() - quiet:
                     return True
             except OSError:
                 pass
@@ -1579,12 +1740,43 @@ class Site(BaseHTTPRequestHandler):
             if f.is_file() and f.is_relative_to(site["top"]) and not any(x[0] == "." for x in f.relative_to(site["top"]).parts):
                 site["seen"].add(f)
                 kind = mimetypes.guess_type(f.name)[0] or "application/octet-stream"
+                if f.suffix.lower() in VIDEO:
+                    self.film(f, "video/webm" if f.suffix.lower() == ".webm" else "video/mp4")
+                    return
                 body = f.read_bytes()
                 if kind.startswith("text/") and kind != "text/html" or kind == "application/javascript":
                     kind += "; charset=utf-8"
                 self.give(200, body, kind)
                 return
         self.give(404, "<meta charset=utf-8><p>ページが見つかりません".encode(), "text/html; charset=utf-8")
+
+    def film(self, f, kind):
+        """動画。好きな所へ飛べるように、頼まれた範囲だけを少しずつ渡す"""
+        size = f.stat().st_size
+        m = re.fullmatch(r"bytes=(\d*)-(\d*)", self.headers.get("Range") or "")
+        a, b = 0, size - 1
+        if m and (m[1] or m[2]):
+            a, b = (int(m[1]), min(int(m[2] or b), b)) if m[1] else (max(size - int(m[2]), 0), b)
+            if a > b:
+                self.send_response(416)
+                self.send_header("Content-Range", f"bytes */{size}")
+                self.end_headers()
+                return
+        else:
+            m = None
+        self.send_response(206 if m else 200)
+        for k, v in [("Content-Type", kind), ("Content-Length", str(b - a + 1)), ("Accept-Ranges", "bytes"), ("Cache-Control", "no-store"),
+                     *([("Content-Range", f"bytes {a}-{b}/{size}")] if m else [])]:
+            self.send_header(k, v)
+        self.end_headers()
+        if self.command == "HEAD":
+            return
+        with open(f, "rb") as src:
+            src.seek(a)
+            left = b - a + 1
+            while left > 0 and (part := src.read(min(left, 262144))):
+                self.wfile.write(part)
+                left -= len(part)
 
     def relay(self, site):
         there, here = f"{site['host']}:{site['port']}", f"http://{self.headers['Host']}"
@@ -1702,6 +1894,7 @@ def serve():
     threading.Thread(target=watch, daemon=True).start()
     threading.Thread(target=usage.keep, args=(CLAUDE, clean_env(), plan), daemon=True).start()
     threading.Thread(target=tick, daemon=True).start()
+    threading.Thread(target=watch_shots, daemon=True).start()
     srv.serve_forever()
 
 

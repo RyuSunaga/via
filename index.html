@@ -1,6 +1,6 @@
 <!doctype html><html lang="ja"><meta charset="utf-8"><title>via</title><link rel="icon" href="data:image/svg+xml;base64,ICON">
 <style>
-:root{color-scheme:dark;--bg:#181820;--col:#1f1f28;--ink:#dcd7ba;--sub:#9a9788;--line:#363646;--ask:#8f2f38;--run:#2d4f7c;--done:#43603f;--code:#16161d;--sel:#2d4f67;--me:#ffa066;--say:#98bb6c;--red:#ff6c6c;--blue:#7fb4ca;--on:#fff}
+:root{color-scheme:dark;--bg:#000000;--col:#050504;--ink:#ddd5c4;--sub:#989081;--line:#1f1d19;--ask:#7d2a1c;--run:#0f1a20;--done:#11180d;--code:#100f0d;--sel:#2e3b35;--me:#bfb59c;--say:#8fd19e;--red:#d98772;--blue:#a5b5ac;--on:#efe7d6}
 *{box-sizing:border-box}html{font-size:15px}
 body{margin:0;height:100vh;background:var(--line);color:var(--ink);font:10pt/1.75 "JetBrains Mono","M PLUS 1 Code","Noto Sans Mono CJK JP","Hiragino Sans",monospace}
 button,textarea,input{font:inherit;color:inherit}
@@ -55,7 +55,7 @@ textarea{border:0;border-top:1px solid var(--line);background:none;resize:none;p
 header .state{flex:none}.q button:last-of-type{border-bottom:1px solid var(--line)}
 .mic textarea{box-shadow:inset 0 5px 0 var(--ask)}
 .col:focus-within textarea{box-shadow:inset 0 3px 0 var(--ink)}
-.pics{padding:0 14px 6px;font-size:13px;color:var(--sub)}.pics:empty{display:none}
+.pics{padding:0 14px 6px;font-size:13px;color:var(--sub)}.pics:empty{display:none}.pics .shots{align-items:flex-end;flex-wrap:wrap}.shots img{height:64px;max-width:160px;object-fit:cover;border:1px solid var(--line)}
 #new{position:fixed;inset:0;background:#0006;display:none;place-items:start center;padding-top:14vh}#new.on{display:grid}
 #new>div{background:var(--col);width:min(440px,90vw);padding:18px}
 #new input{width:100%;border:0;border-bottom:2px solid var(--ink);background:none;padding:6px 0;outline:0}
@@ -75,7 +75,7 @@ header .state{flex:none}.q button:last-of-type{border-bottom:1px solid var(--lin
 #help>div{width:min(1000px,94vw);columns:2;column-gap:32px}@media(max-width:760px){#help>div{columns:auto}}#help section{break-inside:avoid;padding-bottom:14px}#help h3{margin:0 0 4px;font-size:10pt;border-bottom:1px solid var(--line)}#help section div{display:flex;line-height:1.5;padding:2px 0}#help b{flex:none;width:3.6em}
 #off{position:fixed;bottom:0;left:0;right:0;background:#bd3a20;color:#fff;padding:6px 14px;display:none}
 button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
-/* 配色は Kanagawa から。墨色の地、あたたかい白の文字、目立たない線。オレンジは「今ここ」、緑の文字は自分の言葉。色の帯の上の文字は --on */
+/* 配色は「禅」。真っ黒の地に生成りの文字。線と箱は減らし、余白で分ける。明るい生成りの線は「今ここ」、緑の文字は自分の言葉。色の帯の上の文字は --on */
 ::placeholder{color:var(--sub);opacity:1;font-size:13px}#cfg{background:none}#cfg:hover{background:var(--code)}
 #tree h2{color:var(--sub)}#tree .row{color:var(--ink)}#tree .row:not(.idle),.col:not(.idle) header,.q button.on,.q button.on small,.work .live{color:var(--on)}.row.shown{border-left-color:var(--sub)}#tree .row.now{border-left-color:var(--me);box-shadow:inset 0 0 0 2px var(--me)}
 body.split .col.now header{border-top-color:var(--me)}header button{opacity:.9}
@@ -137,8 +137,66 @@ body.pad{--pw:min(var(--padw,320px),45vw);grid-template-columns:270px minmax(0,1
 #cfg.new{position:relative}#cfg.new:after{content:'';position:absolute;right:3px;top:3px;width:7px;height:7px;border-radius:50%;background:var(--me)}
 #ideas{padding:14px 20px;overflow:auto}#ideas section{border:1px solid var(--line);padding:10px 14px;margin:0 0 10px;max-width:46rem}#ideas section.on{outline:2px solid var(--me);outline-offset:-1px}#ideas section>b{display:block}#ideas p{margin:4px 0;max-width:46rem}#ideas small,#ideas .why,#ideas details{color:var(--sub);font-size:12px}#ideas section>div{margin:6px 0 0 -8px}#ideas summary{cursor:pointer;margin-top:18px}#ideas dl{display:grid;grid-template-columns:max-content 1fr;gap:2px 20px}#ideas dd{margin:0}
 #help{overflow:auto;padding:3vh 0}#help>div{width:min(1400px,96vw);max-height:none;columns:3 340px}
+/* 禅: 色の面は判断待ちの朱だけ。作業中と完了は、左の細い線とアイコンの色で見分ける */
+*{scrollbar-width:thin;scrollbar-color:#3a362e transparent}
+#side{border-right:1px solid #1a1815}
+body{background:#000}
+#foot{border-color:transparent}
+#tree h2{font-weight:400;letter-spacing:.12em;margin-top:30px}
+#tree .row{padding-top:9px;padding-bottom:9px;border-left-width:3px;padding-left:11px;font-weight:400}
+#tree .row.run,#tree .row.rest{background:none;border-left-color:#6f9db5}
+#tree .row.done,#tree .row.stop{background:none;border-left-color:#8fa873}
+#tree .row.run .ic{color:#8fbdd6}
+#tree .row.done .ic{color:#a9c48b}
+#tree .row.now{background:#1b1916;border-left-color:var(--me);box-shadow:none;font-weight:700}
+#tree .row.unseen{font-weight:700}
+.col header{background:none!important;border-color:transparent;padding:14px 20px}
+.col.ask header,.col.wait header,.col.fail header{background:var(--ask)!important}
+.col.run header .ic{color:#8fbdd6}
+.log{padding-top:34px;line-height:1.95}
+.log pre{border:0;padding:16px 18px}
+.log h4{margin-top:2em}
+.q{border-top:1px solid #c4492f;padding:22px 14px}
+.q button{border:0!important;padding:10px 14px}
+.q button.on{background:#1b1916;box-shadow:inset 3px 0 0 var(--me)}
+.work .live{background:none;color:var(--sub);padding-left:0}
+.col textarea{border-top-color:#211f1b;padding-top:18px}
+/* 黒い地で埋もれる所だけ、明るさと線を足す */
+.card.run,.card.rest{border-left:3px solid #6f9db5}.card.done,.card.stop{border-left:3px solid #8fa873}.card.run .ic{color:#8fbdd6}.card.done .ic{color:#a9c48b}
+.lane:last-child .card:not(.run):not(.ask){border-left:1px solid var(--line)}
+.sug{border-color:#4a453b;background:#0e0d0b}.sug div.on{background:#2a2721}
+#new>div,#set>div,#box>div,#help>div,#timers>div{border-color:#4a453b;background:#0e0d0b}#list button:first-child,#list button:hover{background:#2a2721}
+body.split #cols,#lanes{background:#332f28}#tree .row.ask,#tree .row.wait,#tree .row.fail{border-left-color:#e0664a}#tree .row.now:is(.ask,.wait,.fail){background:var(--ask);border-left-color:var(--me)}
+.q button:hover,.voice:hover{background:#2a2721}
+.card.now{background:#1b1916}.card.now.ask{background:var(--ask)}
+/* 時計: 光る管（ニキシー管）の数字。1本の管に、消えている数字（.gh）と光っている数字を重ねる */
+#clock{flex:none;display:flex;flex-wrap:wrap;justify-content:center;gap:3px;border:0;background:none;padding:12px 0 8px;cursor:pointer}
+#clock span{position:relative;width:25px;height:46px;border:1px solid #2b2621;border-bottom-color:#4a3a2c;border-radius:11px 11px 4px 4px;background:radial-gradient(ellipse at 50% 58%,#ff6a1a2e,transparent 72%),linear-gradient(90deg,#ffffff12,transparent 28% 76%,#ffffff0a)}
+#clock svg{position:absolute;left:5px;top:10px;width:13px;height:26px;overflow:visible;fill:none;stroke:#ffc08a;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 1.5px #ff7a1f) drop-shadow(0 0 5px #ff5a00)}
+#clock small{order:-1;width:100%;padding-left:24px;text-align:left;font-size:11px;line-height:1.5;color:var(--sub)}
+#clock .gh{stroke:#3a2a1e;stroke-width:1;filter:none}
+/* 静かな禅: 文字の白さと太字をおさえ、判断待ちの帯は暗い朱に沈めて左の線で目立たせる */
+#tree .row.ask,#tree .row.wait,#tree .row.fail{background:#2b1510;border-left-color:#c4573f}
+.col.ask header,.col.wait header,.col.fail header{background:#2b1510!important}
+#tree .row.unseen,#tree .row.now,.log .me,.q button.on{font-weight:500}
+.col header b,.log h4,.q p{font-weight:600}
+.q{border-top-color:#5e3025}
+#tree .row.now{background:#1d1b18}
+.q button.on{background:#1d1b18}
+#tree .row.now:is(.ask,.wait,.fail){background:#3a1c15;border-left-color:var(--me)}
+.card.ask,.card.wait,.card.fail,.card.now.ask{background:#2b1510;border-left:3px solid #c4573f}.card.unseen b{font-weight:500}
+/* 左の一覧は、行ごと状態の色で塗る（判断待ち=朱、作業中=青、完了=緑）。今開いている会話は生成りの枠 */
+#tree .row:is(.ask,.wait,.fail),#tree .row.now:is(.ask,.wait,.fail){background:#8a2f20;border-left-color:#8a2f20}
+#tree .row:is(.run,.rest),#tree .row.now:is(.run,.rest){background:#22506e;border-left-color:#22506e}
+#tree .row:is(.done,.stop),#tree .row.now:is(.done,.stop){background:#3a5c34;border-left-color:#3a5c34}
+#tree .row:not(.idle) .ic{color:inherit}#tree .row.shown{border-left-color:var(--sub)}#tree .row.now{border-left-color:var(--me)!important;box-shadow:inset 0 0 0 2px var(--me);font-weight:700}
+.log .me{font-weight:700}
+/* 札: 一覧の行にいつも薄く出す文字。Space を押すと明るくなる。その間、探す欄は出さない */
+body.jump #top{display:none}#tree .row kbd.tag{min-width:1.7em;text-align:center;padding:0;border-color:transparent;font-weight:400;opacity:.6}body.jump #tree .row kbd.tag{border-color:var(--me);background:var(--me);color:#000;font-weight:700;opacity:1}#tree .row kbd.tag.off{visibility:hidden}
+.work .step{display:flex;gap:12px;width:100%;border:0;background:none;text-align:left;font-size:13px;color:var(--ink);padding:5px 10px;cursor:pointer}.work .step.go{background:var(--run);color:var(--on)}.work .step span{flex:0 1 auto}.work em{font-style:normal;color:var(--blue);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.work .step small{color:var(--sub)}
+.steps{font-size:13px;padding:6px 10px 10px!important}.steps>div{display:flex;gap:8px;padding:1px 0;color:var(--sub)}.steps>div>b{width:1.4em}.steps .now{color:var(--on);font-weight:700}.steps .who{padding-left:2.2em;font-weight:400}.steps .who em{flex:0 0 7em}.steps .who.run{color:var(--ink)}.steps .who:not(.run) em{color:inherit}.work:has(.steps){max-height:45%}
 </style>
-<nav id="side"><div id="top"><input id="find" placeholder="/ 探す" title="会話を探す（/）"></div><div id="tree"></div><div id="foot"><div id="plan"></div><button id="bb" title="ボード（t）" aria-label="ボード"></button><button id="mb" title="メモ（M）" aria-label="メモ"></button><button id="tb" title="予約（S）" aria-label="予約"></button><button id="open" title="プロジェクトを開く（o）" aria-label="プロジェクトを開く"></button><button id="cfg" title="設定（,）" aria-label="設定"></button><button id="hide" title="一覧を隠す（b）" aria-label="一覧を隠す"></button></div></nav><main id="cols"></main><aside id="pad"><header><span id="padi"></span><span id="pads"></span><button id="padx" title="メモをしまう（M）" aria-label="メモをしまう">✕</button></header><textarea id="padt" spellcheck="false" aria-label="メモ" readonly></textarea></aside>
+<nav id="side"><div id="top"><input id="find" placeholder="/ 探す" title="会話を探す（/）"></div><div id="tree"></div><button id="clock" aria-label="時計"></button><div id="foot"><div id="plan"></div><button id="bb" title="ボード（t）" aria-label="ボード"></button><button id="mb" title="メモ（M）" aria-label="メモ"></button><button id="tb" title="予約（S）" aria-label="予約"></button><button id="open" title="プロジェクトを開く（o）" aria-label="プロジェクトを開く"></button><button id="cfg" title="設定（,）" aria-label="設定"></button><button id="hide" title="一覧を隠す（b）" aria-label="一覧を隠す"></button></div></nav><main id="cols"></main><aside id="pad"><header><span id="padi"></span><span id="pads"></span><button id="padx" title="メモをしまう（M）" aria-label="メモをしまう">✕</button></header><textarea id="padt" spellcheck="false" aria-label="メモ" readonly></textarea></aside>
 <div id="board"><input id="memo" hidden><div id="lanes"></div></div>
 <div id="new"><div><input id="nq" placeholder="どのプロジェクト？"><div id="list"></div>
 <p id="keys">打って絞り、Enter で決定。jk と続けて打つか Esc を押すと、j k で選べます</p></div></div>
@@ -153,7 +211,7 @@ for(const[n,f,w]of[['JetBrains Mono','jetbrains-mono','100 800'],['M PLUS 1 Code
 // 使い方の記録: どの操作を何回したかの数だけを受付に渡す。入力欄で打った文字は見ない
 let uses={},runs=[0,'',0];const use=n=>{uses[n]=(uses[n]||0)+1},useSend=()=>{if(!Object.keys(uses).length)return;const counts=uses;uses={};fetch('/usage',{method:'POST',headers:{'X-Token':T},body:JSON.stringify({counts}),keepalive:true}).catch(()=>{})};
 setInterval(useSend,20000);addEventListener('pagehide',useSend);
-addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||/^(INPUT|TEXTAREA)$/.test(e.target.tagName))return;const k=e.key==' '?'Space':letter(e);if(!/^([!-~]|Enter|Escape|Tab|Space|Arrow\w+)$/.test(k))return;
+addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||/^(INPUT|TEXTAREA)$/.test(e.target.tagName))return;const k=letter(e);if(jp||!/^([!-~]|Enter|Escape|Tab|Space|Arrow\w+)$/.test(k))return;
   const at=boxDone?'確認の窓':sd?sd.cur=='ideas'?'おすすめ':'設定':$('#new').classList.contains('on')?'選ぶ窓':td?'予約':nb?'コメント':$('#help').classList.contains('on')?'キー一覧':bd?'ボード':rd?'読む':pd.in?'メモ':cur&&cur.web&&cur.web.in?'サイト':'移動';
   use(`${at} ${at=='移動'&&!/^([0-9gq]|Escape)$/.test(k)&&!KEYS.some(x=>x[0]==k)?'効かないキー':'キー'} ${k}`);
   if(at=='移動'&&/^[jk]$/.test(k)){const n=Date.now();runs=runs[1]==k&&n-runs[2]<1500?[runs[0]+1,k,n]:[1,k,n];if(runs[0]==5)use(k+'を続けて5回以上')}else runs=[0,'',0]},true);
@@ -168,6 +226,7 @@ const mark_=v=>ico({wait:'ask',rest:'clock'}[v.a.status]||v.a.status);
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const inl=s=>esc(s).split(/(`[^`]+`)/).map(x=>/^`[^`]+`$/.test(x)?`<code>${x.slice(1,-1)}</code>`:x.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noreferrer">$1</a>')).join('');
 function md(src){return src.split(/(```[\s\S]*?(?:```|$))/).map(b=>{
+  if(/^```(工|工程[^]*)?$/.test(b))return''; // 工程は入力欄の上に出す
   if(b.startsWith('```'))return'<pre><code>'+esc(b.replace(/^```.*\n?/,'').replace(/```$/,''))+'</code></pre>';
   let o='',list='',tab=[],par=[];const end=()=>{if(par.length)o+='<p>'+par.join('<br>')+'</p>';if(list)o+=`</${list}>`;if(tab.length)o+='<pre>'+esc(tab.join('\n'))+'</pre>';list='';tab=[];par=[]};
   for(const l of b.split('\n')){let m;
@@ -212,8 +271,16 @@ function marks(){const o=[...A.values()].filter(w=>!panes.includes(w)),need=w=>w
 function side(on){document.body.classList.remove('peek');document.body.classList.toggle('wide',!on);localStorage.wide=on?'':'1'}
 if(localStorage.wide)document.body.classList.add('wide');
 // 入力欄の上に、今動いているもの（スキル・手分け・裏のコマンド）を出す。何もなければ、使ったスキルだけ薄く出す
-function works(v){const w=v.a.work||[],u=v.a.used||[];v.wk.replaceChildren(...w.map(x=>{const r=el('div','live');r.append(el('b','',x.kind),el('span','',x.name),el('small','',[x.now,x.since?ago(x.since):''].filter(Boolean).join('・')));return r}));
-  if(!w.length&&u.length){const r=el('div','',u.join(' '));r.title='使ったスキル';v.wk.append(r)}}
+// 工程: ふだんは「3 / 5 今の工程　だれが」の1行。P で全部の工程と、係ごとの仕事を出す
+const NOWICO={done:'✓',now:'▶',todo:'・'};
+function steps(v){const S=v.a.steps||[];if(!S.length)return[];const at=S.findIndex(s=>s.mark=='now'),n=at<0?S.filter(s=>s.mark=='done').length:at+1,s=S[at],on=s?s.who.filter(w=>w.how=='run'):[],busy=/^(run|ask)$/.test(v.a.status),
+    r=el('button','step'+(busy?' go':''));r.append(el('b','',`${n} / ${S.length}`),el('span','',s?s.name:n==S.length?'全部終わりました':'次の工程を待っています'),el('em','',on.length?on.map(w=>w.name).join('・'):s&&busy?'Claude本人':''),el('small','',v.all?'P しまう':'P 全体'));
+    r.title='工程の全体を出す・しまう（P）';r.onmousedown=e=>e.preventDefault();r.onclick=()=>{v.all=!v.all;works(v)};if(!v.all)return[r];
+  const L=el('div','steps');for(const s of S){const d=el('div',s.mark);d.append(el('b','',NOWICO[s.mark]),el('span','',s.name));L.append(d);
+    for(const w of s.who){const p=el('div','who '+w.how);p.append(el('b','',w.how=='done'?'✓':w.how=='stop'?'■':'▶'),el('em','',w.name),el('span','',w.job),el('small','',w.how=='run'?[w.now,ago(w.since)].filter(Boolean).join('・'):w.how=='stop'?'止まった':'終わった'));L.append(p)}}
+  return[r,L]}
+function works(v){const has=(v.a.steps||[]).length,w=(v.a.work||[]).filter(x=>!(has&&x.kind=='手分け'&&v.a.steps.some(s=>s.who.some(p=>p.full==x.name)))),u=v.a.used||[];v.wk.replaceChildren(...steps(v),...w.map(x=>{const r=el('div','live');r.append(el('b','',x.kind),el('span','',x.name),el('small','',[x.now,x.since?ago(x.since):''].filter(Boolean).join('・')));return r}));
+  if(!has&&!w.length&&u.length){const r=el('div','',u.join(' '));r.title='使ったスキル';v.wk.append(r)}}
 // モデル名と、会話の記憶をどれだけ使ったか
 const mname=m=>{const x=(m||'').match(/^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-|\[|$)/);return x?x[1][0].toUpperCase()+x[1].slice(1)+' '+x[2]+(x[3]?'.'+x[3]:''):m||''};
 function info(v){const fresh=!v.a.session,c=v.a.context??(fresh?plan.context:null),m=v.a.model||(fresh?plan.model:'');v.inf.textContent=[mname(m),c!=null?c+'%':''].filter(Boolean).join(' ');v.inf.title=[mname(m)||'モデルは次の返事で出ます',`コンテキスト ${c!=null?c+'%':'—'}`].join('・')}
@@ -227,7 +294,8 @@ function showPlan(){A.forEach(info);const p=$('#plan'),n=Date.now()/1000;p.repla
 let cur=null;
 const proj=a=>a.project,pname=a=>proj(a)||'home';
 const title=v=>{if(v.a.title)return v.a.title;const m=v.a.log.find(e=>e.who=='me');return m?m.text.split('\n')[0].slice(0,60):'新しい会話'};
-const groups=()=>{const g=new Map;for(const v of A.values()){const k=v.a.folder;g.has(k)?g.get(k).push(v):g.set(k,[v])}return[...g.values()]};
+let order=[];const rank=g=>{const i=order.indexOf(pname(g[0].a).normalize('NFC'));return i<0?order.length:i}; // order.txt に書いたプロジェクトを上に。残りは今までの順
+const groups=()=>{const g=new Map;for(const v of A.values()){const k=v.a.folder;g.has(k)?g.get(k).push(v):g.set(k,[v])}return[...g.values()].sort((a,b)=>rank(a)-rank(b))};
 const seen=()=>groups().flat();
 // Vim風の2つの状態。入力欄にカーソルがあれば「入力」、なければ「移動」（1文字のキーが命令になる）
 const ins=()=>!!cur&&document.activeElement==cur.ta;
@@ -236,7 +304,7 @@ const mode=on=>{if(!cur)return;if(on)cur.ta.focus();else if(!hold||document.acti
 const idea=v=>v.a.suggest&&ended(v.a.status)&&!v.ta.value?v.a.suggest:'';
 function takeIdea(v){const t=idea(v);if(!t)return false;open_(v,true);v.ta.value=t;v.ta.setSelectionRange(t.length,t.length);return true}
 const hear=v=>!!mic&&mic.v==v&&!mic.note; // 会話の入力欄に向けて話しているか（コメントに話しているときは違う）
-const hint=v=>{const s=v.a.status;v.ta.placeholder=rd&&rd.v==v?'読んでいます　hjkl 動く　K J 前・次のやりとり　/ 探す　v 選ぶ　a まるごと選ぶ　y コピー　Esc 戻る':!hear(v)&&idea(v)?idea(v)+'　← Tab で入れる':hear(v)?(mic.work?'文字にしています…':'聞いています…　話し終わったら　Enter で送る　f で止めて確かめる'):document.activeElement==v.ta?(s=='ask'?'番号か、文章で答えて Enter':s=='run'?'追加の指示を書いて Enter':'指示を書いて Enter　　/ 命令　@ ファイル　rr 会話を読む　jk で移動に戻る'):v.web&&v.web.in?(v.web.hint?'札の文字を打つ　Esc やめる':`サイトの中　j k d u 動く　f 札で${v.web.on?'コメント':'押す'}　H L 前・次のページ　E ${v.web.on?'ふつうに使う':'コメントを付ける'}　h 会話に戻る　w しまう`):(s=='ask'?'番号で答える　':'')+(panes.length>1?'h l 枠を移る　HJKL 大きさ　w 枠を消す　':'')+(v.web?(v.web.on?'クリックでコメント　E ふつうに使う':'E コメントを付ける')+'　l サイトへ　e しまう　f 声　i 手で入力　? 一覧':'f 声　i 手で入力　r 読む・コピー　e サイトを見て直す　n 新しい会話　p 以前の会話　a 待っている会話へ　? 一覧')};
+const hint=v=>{const s=v.a.status;v.ta.placeholder=jp?'左の一覧の、右端の文字を打つ　Esc やめる':rd&&rd.v==v?'読んでいます　hjkl 動く　K J 前・次のやりとり　/ 探す　v 選ぶ　a まるごと選ぶ　y コピー　Esc 戻る':!hear(v)&&idea(v)?idea(v)+'　← Tab で入れる':hear(v)?(mic.work?'文字にしています…':'聞いています…　話し終わったら　Enter で送る　f で止めて確かめる'):document.activeElement==v.ta?(s=='ask'?'番号か、文章で答えて Enter':s=='run'?'追加の指示を書いて Enter':'指示を書いて Enter　　/ 命令　@ ファイル　rr 会話を読む　jk で移動に戻る'):v.web&&v.web.in?(v.web.hint?'札の文字を打つ　Esc やめる':v.web.film?'動画　Space 再生・止める　j k 1秒　d u 5秒　f ここにコメント　h 会話に戻る　w しまう':`サイトの中　j k d u 動く　f 札で${v.web.on?'コメント':'押す'}　H L 前・次のページ　E ${v.web.on?'ふつうに使う':'コメントを付ける'}　h 会話に戻る　w しまう`):(s=='ask'?'番号で答える　':'')+(panes.length>1?'h l 枠を移る　HJKL 大きさ　w 枠を消す　':'')+(v.web?(v.web.on?'クリックでコメント　E ふつうに使う':'E コメントを付ける')+'　l サイトへ　e しまう　f 声　i 手で入力　? 一覧':'f 声　i 手で入力　r 読む・コピー　e サイトを見て直す　n 新しい会話　p 以前の会話　a 待っている会話へ　Space＋一覧の文字 その会話へ　? 一覧')};
 // 画面の分割。panes は枠に出ている会話。cur はそのうち、今キーが効いている枠
 // lay は分け方の木。0 が枠1つ、{d,k,w} が分けた所（d は v=左右、h=上下。w は大きさの割合で、< > で変えるまでは無くて、みな同じ）。左上から数えた枠の順が panes の順と同じ
 let panes=[],lay=0;try{lay=JSON.parse(localStorage.lay||'0')}catch(e){}
@@ -280,8 +348,8 @@ const label=v=>{const a=v.a,t=ago(a.since),on=t&&'・'+t,past=t?`・${t}前`:'�
 function stat(v){const a=v.a,t=ago(a.since);v.ic.replaceChildren(mark_(v));v.ic.title=label(v);v.st.textContent=[a.status=='run'?a.doing||'':a.status=='fail'?'途中で止まりました':again(v),again(v)?'':t].filter(Boolean).join(' ');v.st.title=label(v)}
 // 一覧の作り直しも、続けて何度頼まれても、画面が描かれるたびに1回だけ
 let treeAt=0;const treeSoon=()=>{treeAt=treeAt||requestAnimationFrame(tree)};
-function tree(){cancelAnimationFrame(treeAt);treeAt=0;marks();boardSoon();const t=$('#tree'),h=hits(),y=t.scrollTop,o=[],aim=cur&&goal(cur);
-  const row=(v,sub)=>{const b=el('button','row '+v.a.status+(v.unseen?' unseen':'')+(v==cur?' now':panes.includes(v)?' shown':''));b.append(mark_(v),el('div','',title(v)),el('small','',[sub,again(v)||ago(v.a.since)].filter(Boolean).join(' ')));if(v==aim)b.append(el('kbd','','a'));b.title=title(v)+'\n'+label(v)+(v==aim?'\na で飛べます':'');b.setAttribute('aria-label',title(v)+'、'+label(v));b.onclick=()=>{$('#find').value='';open_(v,false)};o.push(b)};
+function tree(){cancelAnimationFrame(treeAt);treeAt=0;marks();boardSoon();const t=$('#tree'),h=hits(),y=t.scrollTop,o=[],aim=cur&&goal(cur),T_=jp?jp.keys:h?new Map:tags();
+  const row=(v,sub)=>{const b=el('button','row '+v.a.status+(v.unseen?' unseen':'')+(v==cur?' now':panes.includes(v)?' shown':''));b.append(mark_(v),el('div','',title(v)),el('small','',[sub,again(v)||ago(v.a.since)].filter(Boolean).join(' ')));const tag=T_.get(v.a.id);if(v==aim&&!jp)b.append(el('kbd','','a'));if(tag)b.append(el('kbd',!jp||tag.startsWith(jp.typed)?'tag':'tag off',tag));b.title=title(v)+'\n'+label(v)+(v==aim?'\na で飛べます':'');b.setAttribute('aria-label',title(v)+'、'+label(v));b.onclick=()=>{$('#find').value='';open_(v,false)};o.push(b)};
   if(h){h.forEach(v=>row(v,pname(v.a)));if(!h.length)o.push(el('p','','見つかりません'))}
   else for(const g of groups()){const q=el('h2'),b=el('button','','新しい会話');const c=el('button','','前の会話');c.onclick=()=>openPast(proj(g[0].a));q.append(el('span','',pname(g[0].a)),c,b);b.onclick=()=>make(proj(g[0].a));o.push(q);g.forEach(v=>row(v))}
   t.replaceChildren(...o);t.scrollTop=y}
@@ -340,16 +408,29 @@ function fill(){const s=$('#nq').value.trim(),has=t=>t.normalize('NFKC').toLower
   const add=(t,f,sub)=>{const b=el('button','',t);if(sub)b.append(el('small','',sub));b.onclick=f;$('#list').append(b)};
   if(pages){const u=s.normalize('NFKC').match(/^(?:http:\/\/)?(?:(localhost|127\.0\.0\.1)(?::(\d+))?|:?(\d{2,5}))(\/\S*)?$/),v=pages.v,go=async t=>{$('#new').classList.remove('on');await webOpen(v,t);if(cur==v)siteIn(v,true)};
     if(u){const t=`http://${u[1]||'localhost'}${u[2]||u[3]?':'+(u[2]||u[3]):''}${u[4]||'/'}`;add(t+' を開く',()=>go(t))}
-    pages.list.filter(p=>has(p.name)).slice(0,60).forEach(p=>add(p.name,()=>go(p.target),new Date(p.time*1000).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})));
-    if(!$('#list').firstChild)$('#list').append(el('p','','HTMLのページが見つかりません。動かしているサイトは localhost:5173 のように打つと開けます'));return}
+    pages.list.filter(p=>has(p.name)&&(s||p.kind!='picture')).slice(0,60).forEach(p=>add(p.name,()=>go(p.target),({video:'動画　',picture:'画像　'}[p.kind]||'')+new Date(p.time*1000).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})));
+    if(!$('#list').firstChild)$('#list').append(el('p','','ページも動画も見つかりません。動かしているサイトは localhost:5173 のように打つと開けます'));return}
   if(pick!=null){if(!s)add('新しい会話',()=>make(pick));past.filter(p=>has(p.title)).forEach(p=>add(p.title,()=>make(pick,p.session),new Date(p.time*1000).toLocaleDateString('ja-JP',{month:'long',day:'numeric'})));return}
   if(!s)add('home（フォルダを決めない）',()=>openPast(''));folders.filter(has).forEach(f=>add(f,()=>openPast(f)));if(s&&!folders.includes(s))add(`「${s}」を新しく作る`,()=>make(s))}
 async function make(f,session,side){try{const{id}=await post('/new',{folder:f,session});$('#new').classList.remove('on');$('#find').value='';const w=()=>A.has(id)?side?beside(A.get(id),side):open_(A.get(id),false):setTimeout(w,30);w()}catch(e){tell(e.message)}}
 $('#nq').oninput=fill;$('#nq').onkeydown=e=>{if(e.isComposing||e.keyCode==229)return;if(e.key=='Enter'&&$('#list').firstChild){e.preventDefault();$('#list').firstChild.click()}};
 $('#new').onclick=e=>{if(e.target.id=='new'&&A.size)$('#new').classList.remove('on')};
 // 日本語入力がオンのままでも、押したキーの文字が分かるようにする
-const letter=e=>/^(Process|Unidentified)$/.test(e.key)||e.keyCode==229?(/^Key/.test(e.code)?(e.shiftKey?e.code[3]:e.code[3].toLowerCase()):/^(Digit|Numpad)\d$/.test(e.code)?e.code.slice(-1):e.code=='Slash'?(e.shiftKey?'?':'/'):e.code=='Comma'?(e.shiftKey?'<':','):e.code=='Period'?(e.shiftKey?'>':'.'):''):e.key.length==1?e.key.normalize('NFKC'):e.key;
+const letter=e=>e.code=='Space'?'Space':/^(Process|Unidentified)$/.test(e.key)||e.keyCode==229?(/^Key/.test(e.code)?(e.shiftKey?e.code[3]:e.code[3].toLowerCase()):/^(Digit|Numpad)\d$/.test(e.code)?e.code.slice(-1):e.code=='Slash'?(e.shiftKey?'?':'/'):e.code=='Comma'?(e.shiftKey?'<':','):e.code=='Period'?(e.shiftKey?'>':'.'):''):e.key.length==1?e.key.normalize('NFKC'):e.key;
 const step=n=>{const r=seen().filter(v=>v==cur||!panes.includes(v));if(r.length)open_(r[(r.indexOf(cur)+n+r.length)%r.length],false)};
+// 札: 一覧の会話に、いつも薄く文字を付けておく。Space のあとに打つと、その会話が開く。jp は Space を押して待っている間だけある
+// 札は会話ごとに決まっていて、ほかの会話が増えても減っても変わらない（26個以上のときだけ、上から順の2文字になる）。a は「待っている会話へ」の印と紛らわしいので使わない
+let jp=null;const ABC='sdfghjkleiruwoqptyvbnmcxz';let tagAt={};try{tagAt=JSON.parse(localStorage.tags||'{}')}catch(e){}
+function tags(){const ids=seen().map(v=>v.a.id);if(ids.length>ABC.length)return new Map(ids.slice(0,ABC.length**2).map((id,i)=>[id,ABC[Math.floor(i/ABC.length)]+ABC[i%ABC.length]]));
+  if(ids.some(id=>!tagAt[id])){tagAt=Object.fromEntries(Object.entries(tagAt).filter(([id])=>A.has(id)));const used=new Set(Object.values(tagAt)),free=[...ABC].filter(c=>!used.has(c));for(const id of ids)tagAt[id]=tagAt[id]||free.shift();localStorage.tags=JSON.stringify(tagAt)}
+  return new Map(ids.map(id=>[id,tagAt[id]]))}
+function jumpOn(){if(!A.size)return;const wide=document.body.classList.contains('wide');jp={typed:'',keys:tags(),peek:wide};
+  $('#find').value='';document.body.classList.add('jump');if(wide)document.body.classList.add('peek');tree();A.forEach(hint)}
+function jumpOff(){if(!jp)return;if(jp.peek)document.body.classList.remove('peek');jp=null;document.body.classList.remove('jump');treeSoon();A.forEach(hint)}
+addEventListener('keydown',e=>{if(!jp)return;if(boxDone||e.ctrlKey||e.altKey||e.metaKey){jumpOff();return}const k=letter(e);if(/^(Shift|CapsLock)$/.test(k))return;e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;
+  if(k=='Backspace')jp.typed=jp.typed.slice(0,-1);else if(k.length==1)jp.typed+=k.toLowerCase();else{jumpOff();return}
+  const L=[...jp.keys].filter(([,t])=>t.startsWith(jp.typed)),hit=L.find(([,t])=>t==jp.typed),v=hit&&A.get(hit[0]);if(L.length&&!hit){tree();return}jumpOff();if(v){if(rd)readOff();open_(v,false)}},true);
+addEventListener('click',jumpOff);addEventListener('blur',jumpOff);
 // 読む（r）: 会話の文の中を、Vimのようにカーソルで動き、選んで、写す
 // 画面の文字を1本の長い文 T にして、その何文字目か（p）で場所を表す。rd.a は選び始めた場所、rd.m は v（文字ごと）か V（行ごと）
 let rd=null;const words=new Intl.Segmenter('ja',{granularity:'word'});
@@ -444,21 +525,22 @@ async function voice(){if(mic){if(!mic.work)mic.stop();return}if(!cur)return;tra
     catch(e){end('文字にできませんでした：'+e.message,'fail')}};
   me.stop=f=>{me.after=f||null;if(rec.state!='inactive')rec.stop()};const lim=setTimeout(()=>me.stop(),300000);rec.start();track('start');if(me.early)me.stop()}
 const KEYS=[['f','声で入力する。もう一度 f で止める',()=>voice()],['Enter','入力欄の文を送る（声の入力中なら、止めて送る）',()=>{const v=mic?mic.v:cur;if(mic){if(mic.work)mic.after=()=>submit(v);else mic.stop(()=>submit(v))}else if(v&&(v.ta.value.trim()||v.notes.length&&!v.a.ask||v.pick&&v.pick.done))submit(v)}],['i','入力する（j k を素早く続けて打つと戻る。Esc でも）',()=>mode(true)],['j','下の会話へ',()=>step(1)],['k','上の会話へ',()=>step(-1)],
-  ['v','縦に分ける（左右に並ぶ。4つまで）',()=>split('v')],['s','横に分ける（上下に並ぶ。4つまで）',()=>split('h')],['h','前（左・上）の枠へ',()=>pane(-1)],['l','次（右・下）の枠へ。サイトを出していれば、サイトの中へ',()=>pane(1)],['>','今の枠を広げる（押し続けてもよい。上下にだけ分けているときは高さ）',()=>size(1)],['<','今の枠を狭める',()=>size(-1)],['H','枠の境目を左へ動かす',()=>size(-1,'v')],['J','枠の境目を下へ動かす',()=>size(1,'h')],['K','枠の境目を上へ動かす',()=>size(-1,'h')],['L','枠の境目を右へ動かす',()=>size(1,'v')],['w','今の枠を消す（会話は残る。q でも同じ）。サイトの中にいるときや、会話が1つのときは、横のサイトをしまう',()=>unsplit()],['a','あなたの返事を待っている会話へ飛ぶ（なければ、まだ見ていない完了へ）',()=>next(cur)],['1〜9','質問や許可に、番号で答える（いくつも選ぶ質問は、番号で選んで Enter。0 で前の質問に戻る）'],['Tab','薄く出ている「次に言いそうなこと」を入力欄に入れる',()=>cur&&takeIdea(cur)],['/','会話を探す',find],['t','ボード。会話を、これから・進行中・返事待ち・確認・済みの列で見る',()=>boardOn()],
+  ['v','縦に分ける（左右に並ぶ。4つまで）',()=>split('v')],['s','横に分ける（上下に並ぶ。4つまで）',()=>split('h')],['h','前（左・上）の枠へ',()=>pane(-1)],['l','次（右・下）の枠へ。サイトを出していれば、サイトの中へ',()=>pane(1)],['>','今の枠を広げる（押し続けてもよい。上下にだけ分けているときは高さ）',()=>size(1)],['<','今の枠を狭める',()=>size(-1)],['H','枠の境目を左へ動かす',()=>size(-1,'v')],['J','枠の境目を下へ動かす',()=>size(1,'h')],['K','枠の境目を上へ動かす',()=>size(-1,'h')],['L','枠の境目を右へ動かす',()=>size(1,'v')],['w','今の枠を消す（会話は残る。q でも同じ）。サイトの中にいるときや、会話が1つのときは、横のサイトをしまう',()=>unsplit()],['a','あなたの返事を待っている会話へ飛ぶ（なければ、まだ見ていない完了へ）',()=>next(cur)],['1〜9','質問や許可に、番号で答える（いくつも選ぶ質問は、番号で選んで Enter。0 で前の質問に戻る）'],['Tab','薄く出ている「次に言いそうなこと」を入力欄に入れる',()=>cur&&takeIdea(cur)],['Space','続けて、一覧の右端の文字を打つと、その会話が開く（Esc でやめる）',()=>jumpOn()],['/','会話を探す',find],['t','ボード。会話を、これから・進行中・返事待ち・確認・済みの列で見る',()=>boardOn()],
   ['M','メモを横に出す・しまう。どの会話でも同じ1枚（出ているときは l で入る）',()=>padKey('M')],
   ['S','予約。決まった時刻に、Claudeが自動で始める',()=>timersOn()],
   ['gg','一番上の会話へ',()=>open_(seen()[0],false)],['G','一番下の会話へ',()=>open_(seen().at(-1),false)],
   ['d','やりとりを下へ送る',()=>scroll(1)],['u','やりとりを上へ戻す',()=>scroll(-1)],['r','会話を読む。Vimのように動いて、選んで、コピーする（Esc で戻る）',readOn],['y','最後の返事をコピーする（マウスでなぞった所があればそこだけ）',()=>copy()],
+  ['P','工程の全体と、だれが何をしているかを出す・しまう',()=>{if(!cur)return;if(!(cur.a.steps||[]).length){toast(cur,'この会話には、まだ工程がありません');return}cur.all=!cur.all;works(cur)}],
   ['n','このプロジェクトで新しい会話',()=>cur&&make(proj(cur.a))],['o','プロジェクトを開く',()=>openNew()],['p','このプロジェクトの以前の会話',()=>cur&&openPast(proj(cur.a))],
-  ['m','このプロジェクトの決まり（CLAUDE.md）とメモリ',()=>openSet('mine')],[',','設定（アカウント・全部に共通の決まり・いつものメモリ）',()=>openSet()],[';','おすすめ。使い方の記録から、コツやviaの直し方の案を見る',()=>openSet('ideas')],['e','サイトを横に出す・しまう。直したい所をクリックして、コメントを付けられる',()=>webKey()],['E','横のサイトで、コメントを付ける・ふつうに使う（リンクを押せる）を切り替える',()=>cur&&cur.web&&webMode(cur)],['b','左の一覧を隠す・出す',()=>side(document.body.classList.contains('wide'))],
+  ['m','このプロジェクトの決まり（CLAUDE.md）とメモリ',()=>openSet('mine')],[',','設定（アカウント・全部に共通の決まり・いつものメモリ）',()=>openSet()],[';','おすすめ。使い方の記録から、コツやviaの直し方の案を見る',()=>openSet('ideas')],['e','手元のサイト・動画・画像を横に出す・しまう。見ながらコメントを付けて、まとめて送れる',()=>webKey()],['E','横のサイトで、コメントを付ける・ふつうに使う（リンクを押せる）を切り替える',()=>cur&&cur.web&&webMode(cur)],['z','最後に撮ったスクショを会話に付ける（パソコンのスクショを撮ると、押さなくても付く）',()=>cur&&shot({})],['Z','付けた画像を、後ろから1枚外す',shotOff],['b','左の一覧を隠す・出す',()=>side(document.body.classList.contains('wide'))],
   ['c','作業を止める',async()=>{const v=cur;if(v&&/^(run|ask|rest)$/.test(v.a.status)&&await yes(v.a.status=='rest'?'枠が戻っても、自動で続けないようにしますか？':'この作業を止めますか？',v.a.status=='rest'?'続けない':'止める'))post('/stop',{id:v.a.id})}],
   ['D','会話を削除する（ゴミ箱に入れる）',()=>cur&&erase(cur)],['x','会話を一覧から消す（やりとりは保存されていて、p でまた開ける）',async()=>{const v=cur;if(v&&await yes(`「${title(v)}」を一覧から消しますか？\nやりとりは保存されていて、p でまた開けます。`,'外す'))post('/close',{id:v.a.id})}],['?','このキー一覧',()=>$('#help').classList.toggle('on')]];
 // キー一覧の見出し。ここに書いていないキーは「そのほか」に出る
-const GROUPS=[['移動する','j k gg G a / t'],['さかのぼる・コピーする','r d u y'],['入力する・答える','i f Enter Tab 1〜9'],['開く・始める','n p o M S m , ; ?'],['画面を分ける','v s h l H J K L > < w b'],['サイトを見て直す','e E'],['止める・消す','c x D']].map(([t,k])=>[t,k.split(' ')]);
+const GROUPS=[['移動する','j k Space gg G a / t'],['見る・コピーする','r d u y P'],['入力する・答える','i f Enter Tab 1〜9 z Z'],['開く・始める','n p o M S m , ; ?'],['画面を分ける','v s h l H J K L > < w b'],['サイトを見て直す','e E'],['止める・消す','c x D']].map(([t,k])=>[t,k.split(' ')]);
 GROUPS.push(['そのほか',KEYS.map(x=>x[0]).filter(k=>!GROUPS.some(g=>g[1].includes(k)))]);
 for(const[t,ks]of GROUPS){const L=ks.map(k=>KEYS.find(x=>x[0]==k)).filter(Boolean);if(!L.length)continue;const s=el('section');s.append(el('h3','',t));for(const[k,w]of L){const d=el('div');d.append(el('b','',k),el('span','',w));s.append(d)}$('#help>div').append(s)}
 {const s=el('section');s.append(el('h3','','読む（r）の中で'));for(const[k,w]of[['hjkl','左・下・上・右へ（5j のように数も付く）'],['w b e','次の言葉・前の言葉・言葉の終わりへ'],['0 $','行の始め・終わりへ'],['K J','前・次のやりとりへ'],['gg G','会話の一番上・一番下へ'],['/','この会話の中を探す（n で次、N で前）'],['v V','文字ごと・行ごとに選ぶ（o で反対の端へ）'],['a','今のやりとりをまるごと選ぶ'],['y','選んだ所をコピー（yy は今の行）'],['rr','入力中に素早く続けて打つと、読みに上がる（↑ でも）。一番下で ↓ か、どこでも i で入力に戻る']]){const d=el('div');d.append(el('b','',k),el('span','',w));s.append(d)}$('#help>div').append(s)}
-{const s=el('section');s.append(el('h3','','サイト（e）の中で'));for(const[k,w]of[['l / h','サイトに入る・会話に戻る（Esc でも戻る）'],['j k','下・上へ'],['d u','半画面ずつ下・上へ'],['gg G','一番上・一番下へ'],['f','文字の札を出す。打つと、そこにコメントを付ける（ふつうに使うときは、そこを押す）'],['H L','前・次のページへ'],['w','サイトをしまう（e でも）']]){const d=el('div');d.append(el('b','',k),el('span','',w));s.append(d)}$('#help>div').append(s)}
+{const s=el('section');s.append(el('h3','','サイト（e）の中で'));for(const[k,w]of[['l / h','サイトに入る・会話に戻る（Esc でも戻る）'],['j k','下・上へ'],['d u','半画面ずつ下・上へ'],['gg G','一番上・一番下へ'],['f','文字の札を出す。打つと、そこにコメントを付ける（ふつうに使うときは、そこを押す）'],['H L','前・次のページへ'],['w','サイトをしまう（e でも）'],['Space','動画：再生・止める'],['j k','動画：1秒 先へ・前へ（d u は5秒、gg G は始め・終わり）'],['f','動画：今の所にコメントを付ける']]){const d=el('div');d.append(el('b','',k),el('span','',w));s.append(d)}$('#help>div').append(s)}
 {const s=el('section');s.append(el('h3','','メモ（M）の中で'));for(const[k,w]of[['f','声で書き足す。もう一度 f で止める'],['i','手で書く（jk か Esc で戻る）。その日の初めに、日付の見出しが入る'],['j k','下・上へ（d u は半画面、gg G は端へ）'],['< >','幅を狭める・広げる'],['h','会話に戻る（q Esc でも）'],['M','メモをしまう。書いたものは自動で保存される']]){const d=el('div');d.append(el('b','',k),el('span','',w));s.append(d)}$('#help>div').append(s)}
 {const s=el('section');s.append(el('h3','','ボード（t）の中で'));for(const[k,w]of[['hjkl','会話を選ぶ'],['H L','選んだ会話を、左・右の列へ移す（マウスで引いてもよい）'],['Enter','会話を開く'],['n','これからやることを書いて足す（開いて Enter で始まる）'],['x','一覧から外す（やりとりは残る）'],['D','削除する（ゴミ箱に入れる）'],['t','ボードを閉じる（q Esc でも）']]){const d=el('div');d.append(el('b','',k),el('span','',w));s.append(d)}$('#help>div').append(s)}
 $('#help').onclick=()=>$('#help').classList.remove('on');
@@ -466,16 +548,17 @@ $('#help').onclick=()=>$('#help').classList.remove('on');
 let pages=null,nb=null,webW=+localStorage.webw||.55;
 const webSave=()=>{sessionStorage.webs=JSON.stringify([...A].filter(([,v])=>v.web||v.notes.length).map(([k,v])=>[k,v.web&&v.web.target,v.notes,v.web?v.web.on:true]))};
 const webSay=(v,m)=>v.web&&v.web.path&&v.web.f.contentWindow&&v.web.f.contentWindow.postMessage(m,v.web.origin);
-const webSet=v=>{const w=v.web;if(!w)return;hint(v);w.b.classList.toggle('on',w.on);webSay(v,{via:'set',on:w.on,pins:v.notes.map((n,i)=>({...n,n:i+1})).filter(n=>n.origin==w.origin&&n.path==w.path).map(n=>({sel:n.sel,n:n.n}))})};
-function webMode(v){v.web.on=!v.web.on;if(nb)noteEnd();webSet(v);webSave();toast(v,v.web.on?'クリックでコメントを付けます':'ふつうに使えます（リンクも押せます）')}
+const webSet=v=>{const w=v.web;if(!w)return;hint(v);w.b.classList.toggle('on',w.on);webSay(v,{via:'set',on:w.on,pins:v.notes.map((n,i)=>({...n,n:i+1})).filter(n=>n.origin==w.origin&&n.path==w.path).map(n=>({sel:n.sel,n:n.n,time:n.time}))})};
+function webMode(v){if(v.web.film){if(v.web.path)webSay(v,{via:'hint'});return}v.web.on=!v.web.on;if(nb)noteEnd();webSet(v);webSave();toast(v,v.web.on?'クリックでコメントを付けます':'ふつうに使えます（リンクも押せます）')}
 async function webKey(){const v=cur;if(!v)return;if(v.web){webClose(v);return}
   let list;try{list=await get('/pages?id='+v.a.id)}catch(e){tell('サイトを出す準備がまだです。受付が新しくなると使えます（作業中・判断待ちの会話がなくなると、自動で入れ替わります）。');return}
-  pages={v,list};pick=null;show('どのページ？');fill()}
+  pages={v,list};pick=null;show('どのページ・動画？（画像は名前を打つと出る）');fill()}
+const webName=p=>{p=p.replace(/^\/__via\/view/,'');try{return decodeURI(p)}catch(e){return p}};
 function webClose(v){if(nb&&nb.v==v)noteEnd();v.web.e.remove();v.web=null;webSave();cols()}
 async function webOpen(v,target,on=true){let d;try{d=await post('/site',{target})}catch(e){tell(e.message);return}if(A.get(v.a.id)!=v)return;if(v.web)v.web.e.remove();
   const e=el('div','site'),h=el('header'),s=el('span'),b=el('button'),x=el('button','','✕'),w=el('div','view'),f=el('iframe');b.append(ico('note'),'コメント');b.title='コメントを付ける・ふつうに使う（E）';b.onclick=()=>{b.blur();open_(v,false);webMode(v)};x.title='しまう（e）';x.setAttribute('aria-label',x.title);x.onclick=()=>webClose(v);
-  f.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-modals allow-popups');f.title='横に出したサイト';f.src=d.origin+d.path;s.textContent=decodeURI(d.path);h.append(s,b,x);w.append(f);e.append(h,w);e.addEventListener('mousedown',()=>{if(cur!=v)open_(v,false)});
-  v.web={e,f,b,s,w,target,on,origin:d.origin,top:d.top,path:'',in:false,hint:false,g:0,hist:[],at:-1};$('#cols').append(e);webSave();cols();webSet(v)}
+  f.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-modals allow-popups');f.allow='autoplay; fullscreen';f.title='横に出したサイト';f.src=d.origin+d.path;s.textContent=webName(d.path);h.append(s,b,x);w.append(f);e.append(h,w);e.addEventListener('mousedown',()=>{if(cur!=v)open_(v,false)});
+  v.web={e,f,b,s,w,target,on,origin:d.origin,top:d.top,film:false,path:'',in:false,hint:false,g:0,hist:[],at:-1};$('#cols').append(e);webSave();cols();webSet(v)}
 // 画面を読み直したときに、出していたサイトと書きかけのコメントを戻す
 function webBack(v){const r=JSON.parse(sessionStorage.webs||'[]').find(x=>x[0]==v.a.id);if(!r)return;v.notes=r[2]||[];extras(v,true);if(r[1])webOpen(v,r[1],r[3])}
 function webPlace(v,at,pc){if(!v.web)return;const e=v.web.e;e.hidden=!at;if(!at)return;const[y,x,h,w]=at,c=w*(1-webW);v.c.style.width=`${c*100}%`;Object.assign(e.style,{top:y*100+'%',left:(x+c)*100+'%',height:pc(y,h),width:pc(x+c,w-c)})}
@@ -483,6 +566,9 @@ function webPlace(v,at,pc){if(!v.web)return;const e=v.web.e;e.hidden=!at;if(!at)
 function siteIn(v,on){const w=v.web;if(!w||!!w.in==on)return;w.in=on;if(!on&&w.hint){w.hint=false;webSay(v,{via:'hint',k:'Escape'})}w.e.classList.toggle('in',on);if(on)document.activeElement.blur();hint(v)}
 function siteKey(v,k,rep){const w=v.web;if(/^(Shift|Control|Alt|Meta|Tab)$/.test(k))return false;
   if(w.hint){if(!rep)webSay(v,{via:'hint',k});return true}
+  if(/^[zZ]$/.test(k)){w.g=0;if(!rep)k=='Z'?shotOff():shot({},v);return true}
+  if(w.film&&/^( |Space)$/.test(k)){if(!rep)webSay(v,{via:'move',k:'play'});return true}
+  if(w.film&&k=='f'){w.g=0;if(!rep)webSay(v,{via:'hint'});return true}
   const was=w.g;w.g=0;if(k=='g'){if(Date.now()-was<800)webSay(v,{via:'move',k:'gg'});else if(!rep)w.g=Date.now();return true}
   if(/^[jkduG]$/.test(k)){webSay(v,{via:'move',k});return true}if(k=='ArrowDown'||k=='ArrowUp'){webSay(v,{via:'move',k:k=='ArrowDown'?'j':'k'});return true}
   if(!/^([fHLhliqrw]|Escape)$/.test(k))return false;if(rep)return true;
@@ -491,18 +577,18 @@ function siteKey(v,k,rep){const w=v.web;if(/^(Shift|Control|Alt|Meta|Tab)$/.test
   else if(k=='H'||k=='L'){const i=w.at+(k=='H'?-1:1);if(w.hist[i]){w.at=i;webSay(v,{via:'to',path:w.hist[i]})}else toast(v,k=='H'?'前のページはありません':'次のページはありません')}
   else if(k=='l'){if(panes.length>1)pane(1)}else{siteIn(v,false);return !/[ir]/.test(k)}return true}
 addEventListener('message',e=>{const v=[...A.values()].find(v=>v.web&&v.web.f.contentWindow==e.source&&v.web.origin==e.origin),d=e.data||{};if(!v)return;const str=(x,n)=>String(x??'').slice(0,n);
-  if(d.via=='ready'){const W=v.web;W.path=str(d.path,500);if(W.hint)W.hint=false;if(W.hist[W.at]!=W.path){W.hist=[...W.hist.slice(0,W.at+1),W.path].slice(-50);W.at=W.hist.length-1}let p=v.web.path;try{p=decodeURI(p)}catch(e){}v.web.s.textContent=p;v.web.s.title=str(d.title,80);webSet(v)}
+  if(d.via=='ready'){const W=v.web;W.path=str(d.path,500);W.film=!!d.film;if(W.hint)W.hint=false;if(W.hist[W.at]!=W.path){W.hist=[...W.hist.slice(0,W.at+1),W.path].slice(-50);W.at=W.hist.length-1}v.web.s.textContent=webName(W.path);v.web.s.title=str(d.title,80);webSet(v)}
   else if(d.via=='esc'){v.web.f.blur();window.focus()}
   else if(d.via=='typing'){if(v.web.in)v.web.f.focus()}
   else if(d.via=='hints'){v.web.hint=false;hint(v);if(d.none)toast(v,'選べる所がありません')}
   else if(d.via=='in'){if(cur!=v)open_(v,false);siteIn(v,true)}
   else if(d.via=='key'){const k=str(d.k,12);if(boxDone||sd||td||nb||bd||v.c.hidden||!panes.includes(v))return;v.web.f.blur();window.focus();if(cur!=v)open_(v,false);siteIn(v,true);if(!siteKey(v,k,!!d.repeat)&&!d.repeat){if(k=='e')webKey();else if(k=='E')webMode(v)}}
-  else if(d.via=='pick'&&v.web.on&&!boxDone&&!sd&&!(mic&&mic.note)){v.web.f.blur();window.focus();if(cur!=v)open_(v,false);siteIn(v,true);const r=d.rect||{};
-    const n={sel:str(d.sel,400),tag:str(d.tag,40),text:str(d.text,60),src:str(d.src,200),path:str(d.path,500),width:+d.width||0,origin:v.web.origin,site:v.web.top||v.web.target.match(/^http:\/\/[^\/]+/)[0]};
-    noteOpen(v,v.notes.find(o=>o.sel==n.sel&&o.path==n.path&&o.origin==n.origin)||n,{left:+r.left||0,top:+r.top||0,bottom:+r.bottom||0})}});
+  else if(d.via=='pick'&&(v.web.on||v.web.film)&&!boxDone&&!sd&&!(mic&&mic.note)){v.web.f.blur();window.focus();if(cur!=v)open_(v,false);siteIn(v,true);const r=d.rect||{};
+    const n={sel:str(d.sel,400),tag:str(d.tag,40),text:str(d.text,60),src:str(d.src,200),path:str(d.path,500),width:+d.width||0,...(d.time==null?{}:{time:+d.time||0}),origin:v.web.origin,site:v.web.top||v.web.target.match(/^http:\/\/[^\/]+/)[0]};
+    noteOpen(v,v.notes.find(o=>o.sel==n.sel&&o.path==n.path&&o.origin==n.origin&&o.time==n.time)||n,{left:+r.left||0,top:+r.top||0,bottom:+r.bottom||0})}});
 // コメントを書く小窓。開いたときは「移動」の状態で、f で声、i で手書き、Enter で付ける
 function noteOpen(v,n,r){if(nb)noteEnd();document.activeElement.blur();const e=el('div','cmt'),ta=el('textarea'),H=v.web.w.clientHeight,W=v.web.w.clientWidth,h=112;ta.value=n.say||'';
-  e.append(el('small','',n.text||n.tag),ta);e.style.left=Math.max(8,Math.min(r.left,W-348))+'px';e.style.top=(r.bottom+8+h<H?Math.max(8,r.bottom+8):r.top-h-8>0?r.top-h-8:H-h-8)+'px';
+  e.append(el('small','',n.time!=null?at_film(n.time)+' の所':n.text||n.tag),ta);e.style.left=Math.max(8,Math.min(r.left,W-348))+'px';e.style.top=(r.bottom+8+h<H?Math.max(8,r.bottom+8):r.top-h-8>0?r.top-h-8:H-h-8)+'px';
   nb={v,n,e,ta};v.web.w.append(e);ta.onfocus=ta.onblur=noteHint;ta.onkeydown=k=>{if(k.isComposing||k.keyCode==229)return;if(k.key=='Enter'&&!k.shiftKey){k.preventDefault();k.stopPropagation();noteAdd()}else if(k.key=='Escape'){k.preventDefault();k.stopPropagation();ta.blur()}};noteHint()}
 function noteHint(){if(!nb)return;const on=mic&&mic.note==nb;nb.e.classList.toggle('hear',!!on);nb.ta.placeholder=on?(mic.work?'文字にしています…':'聞いています…　Enter で付ける　f で止める'):document.activeElement==nb.ta?'どう直す？　Enter で付ける':'どう直す？　f 声　i 手で入力　Esc やめる'}
 function noteEnd(){if(!nb)return;if(mic&&mic.note==nb&&!mic.work)mic.stop();nb.e.remove();nb=null}
@@ -510,12 +596,19 @@ function noteAdd(){if(!nb)return;const{v,n,ta}=nb,t=ta.value.trim(),i=v.notes.in
 function noteKey(e,k){if(/^(Shift|Control|Alt|Meta|Tab)$/.test(k))return;e.preventDefault();if(e.repeat)return;const b=nb,on=mic&&mic.note==b,add=()=>{if(nb==b&&b.ta.value.trim())noteAdd()};
   if(k=='f')voice();else if(k=='i'){if(on&&!mic.work)mic.stop(()=>nb==b&&b.ta.focus());else b.ta.focus()}else if(k=='Enter'){if(on){if(mic.work)mic.after=add;else mic.stop(add)}else noteAdd()}else if(k=='Escape'||k=='q')noteEnd()}
 // 入力欄の上に、一緒に送るもの（画像・コメント）を出す。コメントは押すと書き直せる
-function extras(v,quiet){const o=v.notes.map((n,i)=>{const d=el('div'),b=el('button'),x=el('button','','✕');b.append(el('b','',i+1),`${n.text||n.tag}：${n.say}`);b.title='書き直す';x.title='このコメントを消す';x.setAttribute('aria-label',x.title);
-    b.onclick=()=>{b.blur();if(!v.web||v.web.origin!=n.origin){tell('このコメントのサイトは、今は出ていません。');return}if(v.web.path==n.path)webSay(v,{via:'go',sel:n.sel});noteOpen(v,n,{left:8,top:0,bottom:0})};x.onclick=()=>{if(nb&&nb.n==n)noteEnd();v.notes=v.notes.filter(m=>m!=n);extras(v)};d.append(b,x);return d});
-  if(v.notes.length)o.push(el('div','',`Enter でコメント ${v.notes.length}件を送ります`));if(v.imgs.length)o.push(el('div','',`画像 ${v.imgs.length}枚を一緒に送ります`));v.pics.replaceChildren(...o);if(!quiet){webSet(v);webSave()}}
+function extras(v,quiet){const o=v.notes.map((n,i)=>{const d=el('div'),b=el('button'),x=el('button','','✕');b.append(el('b','',i+1),`${n.time!=null?at_film(n.time):n.text||n.tag}：${n.say}`);b.title='書き直す';x.title='このコメントを消す';x.setAttribute('aria-label',x.title);
+    b.onclick=()=>{b.blur();if(!v.web||v.web.origin!=n.origin){tell('このコメントのサイトは、今は出ていません。');return}if(v.web.path==n.path)webSay(v,{via:'go',sel:n.sel,time:n.time});noteOpen(v,n,{left:8,top:0,bottom:0})};x.onclick=()=>{if(nb&&nb.n==n)noteEnd();v.notes=v.notes.filter(m=>m!=n);extras(v)};d.append(b,x);return d});
+  if(v.notes.length)o.push(el('div','',`Enter でコメント ${v.notes.length}件を送ります`));if(v.imgs.length){const d=el('div','shots');for(const i of v.imgs){const m=el('img');m.src=`data:${i.type};base64,${i.data}`;m.alt='一緒に送る画像';d.append(m)}d.append(el('span','',`画像 ${v.imgs.length}枚を一緒に送ります　Z で外す`));o.push(d)}v.pics.replaceChildren(...o);if(!quiet){webSet(v);webSave()}}
+// スクショ: パソコンで撮ると受付が知らせてくるので、今の会話に付ける。z は最後に撮ったものを付ける。送るのは Enter
+async function shot(b,v=cur){if(!v)return;let d;try{d=await post('/shot',b)}catch(e){tell(e.message);return}if(!A.has(v.a.id))return;
+  try{d=await fit(d)}catch(e){tell('画像を読めませんでした');return}if(v.imgs.some(i=>i.data==d.data)){toast(v,'同じ画像がもう付いています');return}v.imgs.push(d);extras(v);toast(v,'スクショを付けました')}
+// 大きすぎる画像は、Claudeが受け取れる大きさに縮める
+async function fit(d){const i=new Image;i.src=`data:${d.type};base64,${d.data}`;await i.decode();const k=Math.min(1,2400/Math.max(i.width,i.height));if(k==1&&d.data.length<4e6)return d;const c=el('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);return{type:'image/jpeg',data:c.toDataURL('image/jpeg',.9).split(',')[1]}}
+function shotOff(){if(cur&&cur.imgs.length){cur.imgs.pop();extras(cur)}}
 // Claudeに渡す文。どのファイルの、どの要素かを添える
-function noteText(v,ns){if(!ns.length)return'';const at=n=>{let p=n.path;try{p=decodeURI(p)}catch(e){}return n.site+p};
-  return['サイトの画面に付けたコメントです。',...ns.map((n,i)=>`${i+1}. ${n.text?`「${n.text}」`:n.tag}：${n.say}\n   場所：${at(n)} の ${n.sel}${n.src?`（画像 ${n.src}）`:''}・表示幅 ${n.width}px`)].join('\n')}
+const at_film=t=>`${Math.floor(t/60)}:${(t%60).toFixed(1).padStart(4,'0')}`;
+function noteText(v,ns){if(!ns.length)return'';const at=n=>n.site+webName(n.path);
+  return['横に出した画面に付けたコメントです。',...ns.map((n,i)=>n.time!=null?`${i+1}. 動画の ${at_film(n.time)}（${n.time.toFixed(2)}秒）の所：${n.say}\n   場所：${at(n)}`:/^\/__via\/view\//.test(n.path)?`${i+1}. 画像：${n.say}\n   場所：${at(n)}`:`${i+1}. ${n.text?`「${n.text}」`:n.tag}：${n.say}\n   場所：${at(n)} の ${n.sel}${n.src?`（画像 ${n.src}）`:''}・表示幅 ${n.width}px`)].join('\n')}
 // 補完: 文の頭の / で命令、@ でファイル。打つと候補が絞られ、Tab で決まる。↑↓ で選べる
 let commands=[],models=[],sug=null;
 const sugOff=()=>{if(sug){sug.box.remove();sug=null}};
@@ -598,7 +691,7 @@ function padKey(k){const t=pd.ta;({M:()=>pd.on?padOff():padOn(),h:()=>padIn(fals
 // メモの中のキー。会話を動かすキー（Enter・D・番号など）は、まちがって効かないように止める。true なら、ここで済んだ
 function padKeys(e,k){if(/^(Shift|Control|Alt|Meta|Tab)$/.test(k)||k=='Enter'&&document.activeElement.tagName=='BUTTON')return true;
   if(mic){e.preventDefault();if(e.repeat||mic.work)return true;if(/^(f|Enter|Escape)$/.test(k))mic.stop();else if(k=='i')mic.stop(()=>pd.on&&pd.ta.focus());return true}
-  if(/^[a?,;/tSonpb]$/.test(k))return false;e.preventDefault();if(e.repeat&&!/^[jkdu<>]$/.test(k))return true;
+  if(/^(Space|[a?,;/tSonpb])$/.test(k))return false;e.preventDefault();if(e.repeat&&!/^[jkdu<>]$/.test(k))return true;
   if(k=='g'){if(Date.now()-pd.g<800)pd.ta.scrollTop=0;pd.g=Date.now();return true}k={q:'h',Escape:'h',ArrowDown:'j',ArrowUp:'k'}[k]||k;if(/^[Mhifjkdu<>G]$/.test(k))padKey(k);return true}
 pd.ta.oninput=()=>padSoon();pd.ta.onblur=()=>{padTidy();padHint()};pd.ta.onfocus=()=>{padDay();padIn(true);padHint()};pd.ta.onkeydown=e=>{if(e.key=='Escape'&&!e.isComposing&&e.keyCode!=229){e.preventDefault();e.stopPropagation();pd.ta.blur()}};
 pd.ta.placeholder='思いついたことを、ここに。自動で保存されます';$('#padi').append(ico('pad'));$('#padx').onclick=()=>{$('#padx').blur();padOff()};$('#mb').append(ico('pad'));$('#mb').onclick=()=>{$('#mb').blur();if(bd)boardOff();pd.on?padOff():padOn()};
@@ -606,9 +699,9 @@ addEventListener('mousedown',e=>{if(pd.on&&!e.target.closest('#mb,#box'))padIn(!
 addEventListener('pagehide',()=>{if(padDirty())fetch('/pad',{method:'POST',headers:{'X-Token':T},body:JSON.stringify({stamp:pd.stamp,text:pd.ta.value}),keepalive:true}).catch(()=>{})});
 if(localStorage.pad)padOn(false);
 let g=0;
-function command(e){const k=letter(e);if(nb&&!$('#help').classList.contains('on')){noteKey(e,k);return}if((mic?mic.note==pd:pd.in)&&!$('#help').classList.contains('on')&&padKeys(e,k))return;if(cur&&cur.web&&cur.web.in&&!mic&&!$('#help').classList.contains('on')&&siteKey(cur,k,e.repeat)){e.preventDefault();return}if(k=='Enter'&&document.activeElement.tagName=='BUTTON')return;if(mic&&!/^(f|Enter|d|u)$/.test(k)){if(k=='Escape'||k=='i'){e.preventDefault();mic.stop(k=='i'?()=>mode(true):null)}return}
+function command(e){const k=letter(e);if(nb&&!$('#help').classList.contains('on')){noteKey(e,k);return}if((mic?mic.note==pd:pd.in)&&!$('#help').classList.contains('on')&&padKeys(e,k))return;if(cur&&cur.web&&cur.web.in&&!mic&&!$('#help').classList.contains('on')&&siteKey(cur,k,e.repeat)){e.preventDefault();return}if(/^(Enter|Space)$/.test(k)&&document.activeElement.tagName=='BUTTON')return;if(mic&&!/^(f|Enter|d|u)$/.test(k)){if(k=='Escape'||k=='i'){e.preventDefault();mic.stop(k=='i'?()=>mode(true):null)}return}
   if($('#help').classList.contains('on')){if(['Escape','q','?'].includes(k)){e.preventDefault();$('#help').classList.remove('on')}return}
-  if(rd&&rd.v!=cur)readOff();if(rd){if(!/^(Shift|Control|Alt|Meta|Tab)$/.test(k)){e.preventDefault();reading(k)}return}const was=g;g=0;if(k=='g'){if(Date.now()-was<800){e.preventDefault();cur&&open_(seen()[0],false)}else g=Date.now();return}
+  if(rd&&rd.v!=cur)readOff();if(rd&&k!='Space'){if(!/^(Shift|Control|Alt|Meta|Tab)$/.test(k)){e.preventDefault();reading(k)}return}const was=g;g=0;if(k=='g'){if(Date.now()-was<800){e.preventDefault();cur&&open_(seen()[0],false)}else g=Date.now();return}
   if(/^[0-9]$/.test(k)){if(cur&&cur.pick&&!e.repeat){e.preventDefault();choose(cur,+k)}return}
   const c=KEYS.find(x=>x[0]==(k=='q'?'w':k));if(c&&c[2]&&!(e.repeat&&!'jkdu<>HJKL'.includes(k))){e.preventDefault();c[2]()}}
 // ボード（t）: 会話を、これから・進行中・返事待ち・確認・済みの5列で見る。動き出すと進行中、聞かれたら返事待ち、終わると確認へ、受付が移す。済みにするのは自分
@@ -635,7 +728,7 @@ function memo(){const m=$('#memo');m.to=memoTo();m.hidden=false;m.placeholder=`�
 $('#memo').onkeydown=async e=>{const m=e.target;if(e.isComposing||e.keyCode==229)return;if(e.key=='Escape'){e.preventDefault();m.hidden=true;m.value='';return}
   if(e.key!='Enter')return;e.preventDefault();const t=m.value.trim();if(!t)return;m.value='';try{const{id}=await post('/new',{folder:m.to,title:t});if(bd){bd.id=id;board()}}catch(x){m.value=t;tell(x.message)}};
 addEventListener('keydown',e=>{if(!bd||boxDone||sd||e.ctrlKey||e.altKey||e.metaKey||/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)||$('#new').classList.contains('on')||$('#help').classList.contains('on'))return;
-  const k=letter(e);if(/^(Tab|Shift|[?,obS/])$/.test(k))return;e.preventDefault();e.stopImmediatePropagation();if(e.repeat&&!/^([hjkl]|Arrow.*)$/.test(k))return;
+  const k=letter(e);if(/^(Tab|Shift|Space|[?,obS/])$/.test(k))return;e.preventDefault();e.stopImmediatePropagation();if(e.repeat&&!/^([hjkl]|Arrow.*)$/.test(k))return;
   const L=lanes(),x=L.findIndex(l=>l.some(v=>v.a.id==bd.id)),y=x<0?-1:L[x].findIndex(v=>v.a.id==bd.id),v=x<0?null:L[x][y],to=v=>{if(v){bd.id=v.a.id;board()}};
   const side_=d=>{for(let i=x+d;x>=0&&L[i];i+=d)if(L[i].length)return to(L[i][Math.min(y,L[i].length-1)])},move=d=>{const s=STAGES[x+d];if(v&&s)put_(v,s[0])};
   const f={j:()=>v&&to(L[x][y+1]),k:()=>v&&to(L[x][y-1]),h:()=>side_(-1),l:()=>side_(1),H:()=>move(-1),L:()=>move(1),Enter:()=>v&&open_(v,false),n:memo,t:boardOff,q:boardOff,Escape:boardOff,
@@ -658,6 +751,16 @@ for(const k of['hide','open','cfg'])$('#'+k).append(ico(k));$('#bb').append(ico(
 $('#find').onblur=()=>setTimeout(()=>{if(!$('#find').value&&document.activeElement!=$('#find'))document.body.classList.remove('peek')},200);
 $('#find').onkeydown=e=>{if(e.isComposing||e.keyCode==229)return;if(e.key=='Escape'||e.key=='Enter'){e.preventDefault();e.stopPropagation();/* 開いた先の書きかけを送らない */const h=hits();if(e.key=='Enter'&&h&&!h.length)return;$('#find').value='';tree();const v=e.key=='Enter'&&h?h[0]:cur;if(v)open_(v,false)}};
 
+// 時計（左下）: 時.分.秒 を光る管で出す。開いたとき・毎時0分・クリックで、数字がばらばらに回ってから左から順に止まる
+const NIX=['M10 2C4.500 2 3 9 3 17s1.500 15 7 15 7-7 7-15S15.500 2 10 2z','M10 2v30','M3.500 9C3.500 4.500 6.500 2 10 2s6.500 2.700 6.500 7.200C16.500 17 3.500 23 3.500 32h13','M3.500 2h13L9 13.500c5 0 8 3.500 8 9S14 32 9.500 32 3.200 29 3 25','M13 32V2L2.500 23h15','M15.500 2H5L4 15c1.500-1.500 3.500-2.300 5.500-2.300 4.500 0 7.500 4 7.500 9.500S14 32 9.500 32 3.300 29.500 3 26','M14 2C7 8 3 15 3 22.500 3 28.500 6 32 10 32s7-3.500 7-9-3-9-7-9-6.500 3.500-7 8','M3 2h14C12 11 8.500 21 8 32','M10 15.500c-3.700 0-6-2.800-6-6.700S6.300 2 10 2s6 2.900 6 6.800-2.300 6.700-6 6.700zm0 0c-4.200 0-7 3.500-7 8.300S5.800 32 10 32s7-3.400 7-8.200-2.800-8.300-7-8.300z','M6 32C13 26 17 19 17 11.500 17 5.500 14 2 10 2s-7 3.500-7 9 3 9 7 9 6.500-3.500 7-8'];
+const tubes=[...'00.00.00'].map(c=>{const t=el('span');t.innerHTML=`<svg class="gh" viewBox="0 0 20 34"><path d="${c=='.'?'':NIX[8]}"/></svg><svg viewBox="0 0 20 34"><path/></svg>`;$('#clock').append(t);return t.lastChild.firstChild});
+const day=el('small');$('#clock').append(day);
+let spin=0;const lit=(i,c)=>{const d=c=='.'?'M10 31v.1':NIX[c];if(tubes[i].getAttribute('d')!=d)tubes[i].setAttribute('d',d)};
+const now8=()=>{const n=new Date;return[n.getHours(),n.getMinutes(),n.getSeconds()].map(x=>String(x).padStart(2,'0')).join('.')};
+const showTime=()=>{const s=now8();for(let i=spin?Math.max(0,Math.floor((Date.now()-spin)/160)-5):8,j=0;j<8;j++)lit(j,j<i?s[j]:Math.floor(Math.random()*10));if(spin&&Date.now()-spin>=2080)spin=0;return s};
+const roll=()=>{if(spin||matchMedia('(prefers-reduced-motion:reduce)').matches)return;spin=Date.now();const t=setInterval(()=>{showTime();if(!spin)clearInterval(t)},60)};
+(function tick(){if(!spin&&showTime().endsWith('.00.00'))roll();const d=new Date().toLocaleDateString('ja-JP',{month:'long',day:'numeric',weekday:'short'});if(day.textContent!=d)day.textContent=d;setTimeout(tick,1005-Date.now()%1000)})();
+roll();$('#clock').onclick=()=>{$('#clock').blur();roll()};
 setInterval(()=>{A.forEach(v=>{stat(v);works(v)});tree();showPlan()},30000);
 // 設定ページ: 左に項目、右に中身。アカウントと、mdファイル（決まり・メモリ・スキル）
 let sd=null;const ACC={id:'account',group:'Claude',name:'アカウントとプラン'};
@@ -721,7 +824,8 @@ function renew(p){if(mypage===null){mypage=p;return}if(p==mypage)return;clearInt
   sessionStorage.keep=JSON.stringify({panes:panes.map(v=>v.a.id),cur:cur&&cur.a.id,ins:ins(),text:[...A].map(([k,v])=>[k,v.ta.value]),unseen:[...A].filter(([,v])=>v.unseen).map(([k])=>k)});location.reload()},300)}
 es.onmessage=m=>{hold=true;try{got(JSON.parse(m.data))}finally{hold=false}};
 function got(d){const v=A.get(d.id);
-  if(d.t=='all'){if(pd.on)padLoad().catch(()=>{});if(nb)noteAdd();renew(d.page);plan=d.plan||{};VIAHOME=d.home||'';ideaMark(d.ideas);voiceKind=d.voice;commands=d.commands||[];models=d.models||[];timers=d.timers||null;if(td)timers?timerList():timersOff();showPlan();const old=JSON.parse(sessionStorage.keep||'null');delete sessionStorage.keep;const uns=new Set(old?old.unseen:[...A].filter(([,w])=>w.unseen).map(([k])=>k));const keep=new Map(old?old.text:[...A].map(([k,w])=>[k,w.ta.value]));const was=old?old.cur:cur&&cur.a.id;const wp=old?old.panes||[]:panes.length?panes.map(v=>v.a.id):JSON.parse(localStorage.panes||'[]');cur=null;panes=[];A.clear();$('#cols').replaceChildren();d.agents.forEach(a=>{const w=build(a);w.ta.value=keep.get(a.id)||w.ta.value;w.unseen=uns.has(a.id)});panes=wp.filter(k=>A.has(k)).map(k=>A.get(k));panes.forEach(v=>v.fresh=true);if(panes.length)cur=panes[0];A.has(was)?open_(A.get(was),old?old.ins:ins()):cur?open_(cur,false):A.size?next(null):openNew();tree();if(sessionStorage.board)boardOn()}
+  if(d.t=='shot'){shot({name:d.name});return}
+  if(d.t=='all'){if(pd.on)padLoad().catch(()=>{});if(nb)noteAdd();renew(d.page);plan=d.plan||{};VIAHOME=d.home||'';order=d.order||[];ideaMark(d.ideas);voiceKind=d.voice;commands=d.commands||[];models=d.models||[];timers=d.timers||null;if(td)timers?timerList():timersOff();showPlan();const old=JSON.parse(sessionStorage.keep||'null');delete sessionStorage.keep;const uns=new Set(old?old.unseen:[...A].filter(([,w])=>w.unseen).map(([k])=>k));const keep=new Map(old?old.text:[...A].map(([k,w])=>[k,w.ta.value]));const was=old?old.cur:cur&&cur.a.id;const wp=old?old.panes||[]:panes.length?panes.map(v=>v.a.id):JSON.parse(localStorage.panes||'[]');cur=null;panes=[];A.clear();$('#cols').replaceChildren();d.agents.forEach(a=>{const w=build(a);w.ta.value=keep.get(a.id)||w.ta.value;w.unseen=uns.has(a.id)});panes=wp.filter(k=>A.has(k)).map(k=>A.get(k));if(localStorage.auto){/* 前にあった「自動の2分割」の右の枠と設定を、1回だけ片付ける */if(localStorage.auto!='0'&&!localStorage.hand)panes=panes.slice(0,1);for(const k of['auto','autow','hand','later'])delete localStorage[k]}panes.forEach(v=>v.fresh=true);if(panes.length)cur=panes[0];A.has(was)?open_(A.get(was),old?old.ins:ins()):cur?open_(cur,false):A.size?next(null):openNew();tree();if(sessionStorage.board)boardOn()}
   else if(d.t=='plan'){plan=d.plan;showPlan();if(sd&&sd.cur=='account')showAcc()}else if(d.t=='timers'){timers=d.timers;timerList()}else if(d.t=='pad'){if(pd.on&&d.stamp!=pd.stamp)padLoad().catch(()=>{})}else if(d.t=='commands')commands=d.commands;else if(d.t=='models')models=d.models;else if(d.t=='clear'&&A.has(d.agent.id)){const w=A.get(d.agent.id);if(rd&&rd.v==w)readOff();w.a={...w.a,...d.agent,log:[],live:''};w.live=null;w.lt='';w.unseen=false;w.log.replaceChildren();ask(w);paint(w)}else if(d.t=='ideas'){ideaMark(d.n);if(sd&&sd.cur=='ideas')showIdeas(sd.ideas?sd.ideas.i:0)}else if(d.t=='account'){if(sd&&sd.cur=='account')showAcc()}else if(d.t=='page')renew(d.page);else if(d.t=='add')build(d.agent);else if(d.t=='head'){head(d.agent);if(d.agent.timer)timerList()}else if(d.t=='log'&&v){v.a.log.push(d.entry);line(v,d.entry);paint(v)}else if(d.t=='live'&&v)live(v,d.text);
   else if(d.t=='del'&&v){v.c.remove();A.delete(d.id);const pi=panes.indexOf(v);if(pi>=0)unpane(pi);if(cur==v)cur=null;if(!cur&&panes.length)open_(panes[Math.max(pi-1,0)],false);else if(pi>=0)cols();tree();if(!A.size)openNew();else if(!cur)next(null)}}
 </script></html>

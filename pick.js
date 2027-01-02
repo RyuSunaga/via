@@ -2,6 +2,8 @@
 (()=>{
 const me=document.currentScript,home=me.dataset.home,since=me.dataset.since;
 if(parent===window||parent!==top)return;
+// 動画を1つだけ出すページなら、その動画
+const film=()=>document.querySelector('video[data-via]');
 const say=m=>parent.postMessage(m,home),cut=(s,n)=>(s||'').replace(/\s+/g,' ').trim().slice(0,n);
 let on=false,pins=[],over=null;
 // サイトの見た目とぶつからないよう、印は別の箱（shadow）の中に描く
@@ -16,8 +18,8 @@ function path(e){const E=CSS.escape,one=s=>{try{return document.querySelectorAll
     if(same.length>1&&same.filter(x=>x.matches(p)).length>1)p+=`:nth-of-type(${same.indexOf(n)+1})`;s=p+(s&&' > '+s);if(one(s))return s}return s}
 function show(e){over=e;if(!e||!on){frame.style.display='none';return}const r=e.getBoundingClientRect();Object.assign(frame.style,{display:'block',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
   frame.className=r.bottom>innerHeight-24?'up':'';tag.textContent=`${e.localName} ${Math.round(r.width)}×${Math.round(r.height)}`}
-function draw(){if(!host.isConnected)document.documentElement.append(host);
-  box.replaceChildren(...pins.flatMap(p=>{const e=find(p.sel);if(!e)return[];const r=e.getBoundingClientRect();if(!r.width&&!r.height)return[];const d=document.createElement('div');d.className='p';d.textContent=p.n;d.style.left=Math.max(0,Math.min(r.left-8,innerWidth-24))+'px';d.style.top=(r.top<0&&r.top>-8?0:r.top-8)+'px';return[d]}))}
+function draw(){const M=film();if(!host.isConnected)document.documentElement.append(host);
+  box.replaceChildren(...pins.flatMap(p=>{const e=find(p.sel);if(!e)return[];let r=e.getBoundingClientRect();if(!r.width&&!r.height)return[];if(M&&p.time!=null)r={left:r.left+16+(r.width-40)*p.time/(M.duration||1),top:r.bottom-74};const d=document.createElement('div');d.className='p';d.textContent=p.n;d.style.left=Math.max(0,Math.min(r.left-8,innerWidth-24))+'px';d.style.top=(r.top<0&&r.top>-8?0:r.top-8)+'px';return[d]}))}
 const at=e=>{const t=e.composedPath()[0];return t.nodeType==1&&t!=host?(t.getRootNode()==document?t:t.getRootNode().host):null};
 const stop=e=>{e.preventDefault();e.stopImmediatePropagation()};
 for(const k of['pointerdown','mousedown','pointerup','mouseup','touchstart','touchend','dblclick','auxclick','submit'])addEventListener(k,e=>{if(on)stop(e)},{capture:true,passive:false});
@@ -28,7 +30,7 @@ const pick=t=>{const r=t.getBoundingClientRect();
 addEventListener('click',e=>{if(!on)return;stop(e);const t=at(e);if(t)pick(t)},true);
 // 札（f）: 押せる所（コメント中は、コメントできる所）に文字の札を出し、打った札の所を選ぶ
 let hints=null,typed='';const ABC='asdfghjkleiruwo',AREA='h1,h2,h3,h4,h5,h6,p,li,img,picture,video,iframe,figure,blockquote,td,th,dt,dd,label,section,header,footer,nav,article',PUSH='a[href],button,input:not([type=hidden]),select,textarea,summary,[role=button],[onclick]';
-function hintsOn(){const W=innerWidth,H=innerHeight,L=[];
+function hintsOn(){const M=film(),I=document.querySelector('img[data-via]');if(M){M.pause();const r=M.getBoundingClientRect();say({via:'pick',sel:'video',tag:'video',text:cut(document.title,60),src:'',path:location.pathname,width:innerWidth,time:Math.round(M.currentTime*100)/100,rect:{left:r.left,top:0,bottom:0}});return}if(I&&on){say({via:'hints'});pick(I);return}const W=innerWidth,H=innerHeight,L=[];
   for(const e of document.querySelectorAll(on?PUSH+','+AREA:PUSH)){const r=e.getBoundingClientRect(),l=Math.max(r.left,0),t=Math.max(r.top,0),x=Math.min(r.right,W),b=Math.min(r.bottom,H);if(x-l<4||b-t<4)continue;
     const c=document.elementFromPoint((l+x)/2,(t+b)/2);if(!c||!(e.contains(c)||c.contains(e)))continue; // ほかの物の下に隠れている所は出さない
     if(L.some(o=>o.e.contains(e)&&Math.abs(o.r.left-r.left)+Math.abs(o.r.top-r.top)+Math.abs(o.r.right-r.right)+Math.abs(o.r.bottom-r.bottom)<6))continue; // 同じ大きさで重なる中身は1つにまとめる
@@ -44,20 +46,21 @@ function hintKey(k){if(!hints)return;if(k=='Backspace')typed=typed.slice(0,-1);e
   if(e.localName=='a'&&e.target&&e.origin==location.origin)location.href=e.href;else e.click()}
 // 動かす所。ページ全体が動かない作りなら、真ん中にある動く箱を動かす
 function area(){const d=document.scrollingElement||document.documentElement;if(d.scrollHeight>innerHeight+4)return d;for(let n=document.elementFromPoint(innerWidth/2,innerHeight/2);n;n=n.parentElement)if(n.scrollHeight>n.clientHeight+4&&/auto|scroll/.test(getComputedStyle(n).overflowY))return n;return d}
-function move(k){const a=area(),h=innerHeight,by={j:80,k:-80,d:h/2,u:-h/2}[k];if(by)a.scrollBy({top:by,behavior:'instant'});else a.scrollTo({top:k=='G'?a.scrollHeight:0,behavior:'instant'})}
+function move(k){const M=film();if(M){const s={j:1,k:-1,d:5,u:-5}[k];if(k=='play')M.paused?M.play().catch(()=>{}):M.pause();else M.currentTime=Math.max(0,Math.min((M.duration||0)-.05,s?M.currentTime+s:k=='G'?1e9:0));return}const a=area(),h=innerHeight,by={j:80,k:-80,d:h/2,u:-h/2}[k];if(by)a.scrollBy({top:by,behavior:'instant'});else a.scrollTo({top:k=='G'?a.scrollHeight:0,behavior:'instant'})}
 // サイトの側にカーソルがあるときも同じキーが効くように、via に渡す。文字を書く欄では Esc だけ
 addEventListener('keydown',e=>{if(e.isComposing||e.ctrlKey||e.altKey||e.metaKey)return;const t=e.composedPath()[0],w=t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName);
   if(w){if(e.key=='Escape'){t.blur();say({via:'esc'})}return}
-  const k=/^Key/.test(e.code)?e.shiftKey?e.code[3]:e.code[3].toLowerCase():e.key;if(hints||/^([jkdugGHLfhleEw]|Escape)$/.test(k)&&!/^(Shift|Tab)$/.test(k)){stop(e);say({via:'key',k,repeat:e.repeat})}},true);
+  const k=/^Key/.test(e.code)?e.shiftKey?e.code[3]:e.code[3].toLowerCase():e.key;if(hints||film()&&k==' '||/^([jkdugGHLfhleEwzZ]|Escape)$/.test(k)&&!/^(Shift|Tab)$/.test(k)){stop(e);say({via:'key',k,repeat:e.repeat})}},true);
 addEventListener('mousedown',()=>{if(!on)say({via:'in'})},true);
 addEventListener('scroll',()=>{draw();show(null);hintsOff()},{capture:true,passive:true});addEventListener('resize',draw);setInterval(()=>{if(pins.length)draw()},700);
 addEventListener('message',e=>{if(e.source!==parent||e.origin!==home)return;const d=e.data||{};
-  if(d.via=='set'){on=!!d.on;pins=d.pins||[];draw();if(!on)show(null);document.documentElement.style.cursor=on?'crosshair':''}
-  else if(d.via=='go'){const t=find(d.sel);if(t)t.scrollIntoView({block:'center'})}
+  if(d.via=='set'){on=!!d.on&&!film();pins=d.pins||[];draw();if(!on)show(null);document.documentElement.style.cursor=on?'crosshair':''}
+  else if(d.via=='go'){const t=find(d.sel);if(film()&&d.time!=null){film().pause();film().currentTime=d.time}else if(t)t.scrollIntoView({block:'center'})}
   else if(d.via=='move')move(d.k);else if(d.via=='hint')d.k?hintKey(String(d.k)):hintsOn();else if(d.via=='to'){if(/^\/(?!\/)/.test(d.path))location.replace(d.path)}
   else if(d.via=='reload')location.reload()});
 // 読んだファイルが直されたら、自分で読み直す（スクロールの位置は残る）
 setInterval(async()=>{if(document.hidden)return;try{const r=await fetch('/__via/new?since='+since,{cache:'no-store'});if((await r.json()).new)location.reload()}catch(e){}},1000);
-const hi=()=>{draw();say({via:'ready',path:location.pathname+location.search,title:cut(document.title,80)})};
+const hi=()=>{draw();const M=film();if(M){const key='via-time';try{M.currentTime=+sessionStorage[key]||0}catch(e){}addEventListener('pagehide',()=>{sessionStorage[key]=M.currentTime});M.onloadedmetadata=draw;M.onerror=()=>M.replaceWith('この形式の動画は、ここでは再生できません。')}
+  say({via:'ready',film:!!M,path:location.pathname+location.search,title:cut(document.title,80)})};
 document.readyState=='loading'?addEventListener('DOMContentLoaded',hi):hi();
 })();
